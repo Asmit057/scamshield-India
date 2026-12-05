@@ -6,7 +6,7 @@ in the moment, before any money or data is lost.**
 
 > Built solo for **PromptWars x Quad Bengaluru — "Fraud Shield: Fighting AI-Powered Scams"**.
 
-**Live demo:** _add Cloud Run URL here_
+**Live demo:** _add Vercel URL here_
 
 ---
 
@@ -92,8 +92,8 @@ while still handling courier, job, investment, lottery, remote-access-app and cl
 | Service                          | Use                                                                                                  |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | **Gemini API** (`@google/genai`) | Multimodal (text + screenshot) scam analysis with structured JSON output                             |
-| **Google Cloud Run**             | Serverless, auto-scaling hosting from the included `Dockerfile`                                      |
-| **Cloud Logging**                | Structured JSON logs with `severity`, read automatically by Cloud Run (no message content is logged) |
+| **Google Cloud Run** (ready)     | Included `Dockerfile` deploys with one command (see below)                                           |
+| **Cloud Logging** (ready)        | Structured JSON logs with `severity`, read automatically by Cloud Run (no message content is logged) |
 
 ## Security
 
@@ -122,7 +122,7 @@ in the browser (max 1600px, JPEG) before upload, a 15s AI timeout with instant f
 ## Testing
 
 ```bash
-npm test     # 125 tests: scam stages, follow-up flow, rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
+npm test     # 128 tests: scam stages, follow-up flow, rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
 npm run lint
 ```
 
@@ -143,7 +143,20 @@ npm run dev               # http://localhost:8080
 
 Without a key, the app still runs on the rule engine alone (screenshots need the AI).
 
-## Deploy to Google Cloud Run
+## Deploy
+
+The same Express app runs as a long-lived server (`src/index.js`) or as a serverless function
+(`api/index.js`). `src/bootstrap.js` builds it from environment variables for both.
+
+### Vercel (live demo)
+
+1. On [vercel.com/new](https://vercel.com/new), import this GitHub repository. No build settings are needed:
+   `vercel.json` serves `public/` from the CDN (with the same security headers as the server) and sends
+   `/api/*` to the function, in the Mumbai region (`bom1`).
+2. Under **Environment Variables**, add `GEMINI_API_KEY`. Optional: `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`.
+3. Click **Deploy**.
+
+### Google Cloud Run
 
 ```bash
 gcloud run deploy scamshield \
@@ -157,7 +170,8 @@ gcloud run deploy scamshield \
 
 ```
 src/
-  index.js               # starts the server (env config)
+  index.js               # starts a long-running server (local, Docker, Cloud Run)
+  bootstrap.js           # builds the app from environment variables
   app.js                 # Express app: security middleware, routes, error handling
   config/constants.js    # verdicts, limits, helplines, safety facts (single source of truth)
   middleware/validate.js # strict request validation
@@ -166,6 +180,7 @@ src/
   services/analysis.js   # AI → fallback → safety net orchestration
   services/rules.js      # deterministic scam detector + on-call quick check
   services/logger.js     # structured logs for Cloud Logging
+api/index.js             # Vercel serverless entry (same app)
 public/                  # index.html, styles.css, app.js (no build step)
 test/                    # node:test + supertest
 ```

@@ -5,7 +5,7 @@ export default [
   { ignores: ['node_modules/', 'coverage/'] },
   js.configs.recommended,
   {
-    files: ['src/**/*.js', 'test/**/*.js', 'eslint.config.js'],
+    files: ['src/**/*.js', 'api/**/*.js', 'test/**/*.js', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.node },
   },
   {
