@@ -56,8 +56,8 @@ export function createAnalysisService({ aiAnalyzer, logger = silentLogger }) {
      * @param {{text: string, image: {mimeType: string, data: string}|null}} input
      * @returns {Promise<object>} Analysis result.
      */
-    async analyze({ text, image, sender }) {
-      const ruleResult = text ? analyzeWithRules(text, { sender }) : null;
+    async analyze({ text, image, sender, followUp = [] }) {
+      const ruleResult = text ? analyzeWithRules(text, { sender, followUp }) : null;
       if (!aiAnalyzer) {
         if (ruleResult) return ruleResult;
         throw new ServiceUnavailableError(
@@ -66,7 +66,9 @@ export function createAnalysisService({ aiAnalyzer, logger = silentLogger }) {
       }
       const started = Date.now();
       try {
-        const aiResult = await aiAnalyzer.analyze({ text, image, sender });
+        const aiResult = await aiAnalyzer.analyze({ text, image, sender, followUp });
+        // Ask follow-up questions at most once.
+        if (followUp.length > 0) aiResult.followUpQuestions = [];
         logger.info('ai_analysis_ok', { ms: Date.now() - started, verdict: aiResult.verdict });
         if (!ruleResult) return { ...aiResult, links: [], senderCheck: null };
         // Link and sender checks are hard evidence: always show them alongside the AI's view.

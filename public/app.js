@@ -36,7 +36,30 @@ const LINK_UI = {
 };
 
 const MAX_IMAGE_SIDE = 1600;
-const STORAGE_KEYS = { large: 'ss-large-text', contrast: 'ss-high-contrast' };
+const STORAGE_KEYS = {
+  large: 'ss-large-text',
+  contrast: 'ss-high-contrast',
+  safeWord: 'ss-family-safe-word',
+};
+
+/** The scam cycle, shown as a three-step meter. */
+const STAGES = [
+  { id: 'APPROACH', label: 'Contact', help: 'They have just reached you. Do not reply or engage.' },
+  {
+    id: 'HOOK',
+    label: 'Pressure',
+    help: 'They are scaring or rushing you. Next they will ask for money. Stop here.',
+  },
+  {
+    id: 'PAYMENT',
+    label: 'Money or details asked',
+    help: 'This is the last step before you lose money. Do not pay, share or install anything.',
+  },
+];
+
+/** Scam types where a cloned family voice is likely. */
+const FAMILY_SCAM_HINT =
+  /\b(family|relatives?|voice|cloned?|son|daughter|grand(son|daughter|child|mother|father)|nephew|niece)\b/i;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -64,7 +87,7 @@ const els = {
   toggleContrast: $('toggle-contrast'),
 };
 
-const state = { image: null, config: null, lastResult: null };
+const state = { image: null, config: null, lastResult: null, lastRequest: null };
 
 /**
  * Creates an element with optional class and text content.
@@ -208,6 +231,9 @@ function renderResult(result) {
   if (result.explainSimply)
     nodes.push(el('p', { className: 'explain', text: result.explainSimply }));
   if (result.localSummary) nodes.push(renderLocalSummary(result));
+  if (result.followUpQuestions?.length) nodes.push(renderFollowUp(result.followUpQuestions));
+  if (result.stage && result.stage !== 'NONE') nodes.push(renderStage(result.stage));
+  if (isFamilyScam(result)) nodes.push(renderSafeWordReminder());
   if (result.senderCheck) {
     nodes.push(
       el('p', { className: 'sender-note', text: `About the sender: ${result.senderCheck.note}` }),
@@ -305,6 +331,142 @@ function renderLinks(links) {
   }
   section.append(list);
   return section;
+}
+
+/**
+ * Three-step meter showing how close the user is to losing money.
+ * @param {string} stage APPROACH, HOOK or PAYMENT.
+ * @returns {HTMLElement}
+ */
+function renderStage(stage) {
+  const current = STAGES.findIndex(({ id }) => id === stage);
+  const box = el('div', { className: 'stage' });
+  box.append(el('h3', { text: 'How far has this scam gone?' }));
+  const steps = el('ol', { className: 'stage-steps' });
+  STAGES.forEach(({ label }, index) => {
+    const li = el('li', {
+      className: index < current ? 'done' : index === current ? 'current' : '',
+      text: label,
+    });
+    if (index === current) li.setAttribute('aria-current', 'step');
+    steps.append(li);
+  });
+  box.append(steps, el('p', { className: 'stage-help', text: STAGES[current]?.help ?? '' }));
+  return box;
+}
+
+/**
+ * Yes / No / Not sure questions that let the user settle an unclear verdict.
+ * @param {string[]} questions
+ * @returns {HTMLElement}
+ */
+function renderFollowUp(questions) {
+  const form = el('form', { className: 'follow-up' });
+  form.append(el('h3', { text: 'Answer to get a clearer answer' }));
+  questions.forEach((question, index) => {
+    const fieldset = el('fieldset');
+    fieldset.append(el('legend', { text: question }));
+    const row = el('div', { className: 'yes-no' });
+    for (const [value, label] of [
+      ['yes', 'Yes'],
+      ['no', 'No'],
+      ['unsure', 'Not sure'],
+    ]) {
+      const wrapper = el('label');
+      const input = el('input');
+      input.type = 'radio';
+      input.name = `follow-up-${index}`;
+      input.value = value;
+      input.required = true;
+      wrapper.append(input, document.createTextNode(label));
+      row.append(wrapper);
+    }
+    fieldset.append(row);
+    form.append(fieldset);
+  });
+  const submit = el('button', {
+    className: 'btn btn-primary btn-wide',
+    text: 'Check again with my answers',
+  });
+  submit.type = 'submit';
+  form.append(submit);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const followUp = questions.map((question, index) => ({
+      question,
+      answer: form.querySelector(`input[name="follow-up-${index}"]:checked`)?.value ?? 'unsure',
+    }));
+    setBusy(submit, true, 'Checking again…');
+    try {
+      renderResult(await postJson('/api/analyze', { ...state.lastRequest, followUp }));
+    } catch (error) {
+      setBusy(submit, false);
+      form.append(el('p', { className: 'error', text: error.message }));
+    }
+  });
+  return form;
+}
+
+/**
+ * @param {object} result
+ * @returns {boolean} True when the scam looks like a fake relative or cloned voice.
+ */
+function isFamilyScam(result) {
+  if (result.verdict === 'LIKELY_SAFE') return false;
+  return [result.scamType, ...(result.redFlags ?? []).map(({ flag }) => flag)].some((text) =>
+    FAMILY_SCAM_HINT.test(text ?? ''),
+  );
+}
+
+function renderSafeWordReminder() {
+  const box = el('div', { className: 'callout' });
+  const hasWord = Boolean(localStorage.getItem(STORAGE_KEYS.safeWord));
+  box.append(el('strong', { text: '🔑 Ask for your family safe word. ' }));
+  box.append(
+    document.createTextNode(
+      hasWord
+        ? 'A cloned AI voice will not know it. If they cannot say it, hang up and call your relative yourself.'
+        : 'Hang up and call your relative on the number you already have. Then set a family safe word below for next time.',
+    ),
+  );
+  return box;
+}
+
+/* ---------- Family safe word (stored only in this browser) ---------- */
+
+function initSafeWord() {
+  const form = $('safeword-form');
+  const input = $('safeword');
+  const status = $('safeword-status');
+  const show = $('safeword-show');
+  const refresh = () => {
+    status.textContent = localStorage.getItem(STORAGE_KEYS.safeWord)
+      ? '✓ A safe word is saved on this device.'
+      : 'No safe word saved yet.';
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const word = input.value.trim();
+    if (!word) {
+      status.textContent = 'Type a word first.';
+      input.focus();
+      return;
+    }
+    localStorage.setItem(STORAGE_KEYS.safeWord, word);
+    input.value = '';
+    refresh();
+  });
+  show.addEventListener('click', () => {
+    const visible = input.type === 'text';
+    input.type = visible ? 'password' : 'text';
+    show.setAttribute('aria-pressed', String(!visible));
+    show.textContent = visible ? 'Show' : 'Hide';
+  });
+  $('safeword-clear').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEYS.safeWord);
+    refresh();
+  });
+  refresh();
 }
 
 function resultToText(result) {
@@ -459,6 +621,7 @@ async function onCheck(event) {
     const sender = els.sender.value.trim();
     if (sender) body.sender = sender;
     if (state.image) body.image = state.image;
+    state.lastRequest = body;
     renderResult(await postJson('/api/analyze', body));
   } catch (error) {
     els.formError.textContent = error.message;
@@ -519,6 +682,7 @@ function initEvents() {
 }
 
 initDisplayToggles();
+initSafeWord();
 initEvents();
 initMic();
 updateCount();

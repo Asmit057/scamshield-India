@@ -2,12 +2,14 @@
  * Request validators. Each one rejects anything unexpected and stores the clean
  * input on `req.validated` so route handlers never touch raw user input.
  */
-import { ALLOWED_IMAGE_TYPES, LIMITS } from '../config/constants.js';
+import { ALLOWED_IMAGE_TYPES, FOLLOW_UP_ANSWERS, LIMITS } from '../config/constants.js';
 import { QUICK_QUESTIONS } from '../services/rules.js';
 
 const DATA_URL_PATTERN = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/;
 const QUESTION_IDS = new Set(QUICK_QUESTIONS.map(({ id }) => id));
 const MAX_SENDER_CHARS = 40;
+const MAX_FOLLOW_UPS = 3;
+const MAX_QUESTION_CHARS = 200;
 const SENDER_PATTERN = /^[\w\s+\-().]*$/;
 
 /** An error that carries the HTTP status the client should receive. */
@@ -72,6 +74,29 @@ export function parseSender(sender) {
 }
 
 /**
+ * Validates answers to follow-up questions: [{question, answer: yes|no|unsure}].
+ * @param {unknown} followUp
+ * @returns {{question: string, answer: string}[]}
+ */
+export function parseFollowUp(followUp) {
+  if (followUp === undefined || followUp === null) return [];
+  if (!Array.isArray(followUp) || followUp.length > MAX_FOLLOW_UPS) {
+    throw new ValidationError(`Follow-up answers must be a list of at most ${MAX_FOLLOW_UPS}.`);
+  }
+  return followUp.map((item) => {
+    assertPlainObject(item, ['question', 'answer']);
+    const { question, answer } = item;
+    if (typeof question !== 'string' || !question.trim() || question.length > MAX_QUESTION_CHARS) {
+      throw new ValidationError('Each follow-up needs a short question.');
+    }
+    if (!FOLLOW_UP_ANSWERS.includes(answer)) {
+      throw new ValidationError('Each follow-up answer must be yes, no or unsure.');
+    }
+    return { question: question.trim(), answer };
+  });
+}
+
+/**
  * Validates a base64 image data URL.
  * @param {unknown} image
  * @returns {{mimeType: string, data: string}|null}
@@ -97,14 +122,15 @@ export function parseImage(image) {
  * @type {import('express').RequestHandler}
  */
 export function validateAnalyze(req, _res, next) {
-  assertPlainObject(req.body, ['text', 'image', 'sender']);
+  assertPlainObject(req.body, ['text', 'image', 'sender', 'followUp']);
   const text = parseText(req.body.text);
   const sender = parseSender(req.body.sender);
   const image = parseImage(req.body.image);
   if (!text && !image) {
     throw new ValidationError('Paste a message or add a screenshot to check.');
   }
-  req.validated = { text, image, sender };
+  const followUp = parseFollowUp(req.body.followUp);
+  req.validated = { text, image, sender, followUp };
   next();
 }
 

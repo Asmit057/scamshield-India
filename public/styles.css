@@ -552,3 +552,76 @@ textarea:focus {
 .link-list .link-official {
   border-color: var(--safe);
 }
+
+/* Scam-stage meter */
+.stage {
+  margin: 1rem 0;
+}
+
+.stage h3 {
+  margin-bottom: 0.5rem;
+}
+
+.stage-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  counter-reset: stage;
+}
+
+.stage-steps li {
+  counter-increment: stage;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.6rem 0.3rem;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  color: var(--muted);
+}
+
+.stage-steps li::before {
+  content: counter(stage) '. ';
+}
+
+.stage-steps li.done {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.stage-steps li.current {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+html.high-contrast .stage-steps li.current {
+  color: #000;
+}
+
+.stage-help {
+  font-weight: 700;
+  margin-top: 0.5rem;
+}
+
+/* Follow-up questions */
+.follow-up {
+  border: 2px solid var(--primary);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.follow-up fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.follow-up legend {
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}

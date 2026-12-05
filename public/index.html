@@ -59,6 +59,10 @@
             <strong>First:</strong> you are allowed to hang up. Real police, banks and courier
             companies will never punish you for ending a call.
           </p>
+          <p class="callout" role="note">
+            <strong>Caller says they are family?</strong> Ask for your family safe word. A cloned AI
+            voice will not know it.
+          </p>
           <div id="panic-questions"></div>
           <button type="submit" class="btn btn-primary btn-wide">Tell me if this is a scam</button>
         </form>
@@ -186,6 +190,38 @@
             >
           </li>
         </ul>
+      </section>
+
+      <!-- Family safe word -->
+      <section class="card" aria-labelledby="safeword-title">
+        <h2 id="safeword-title">🔑 Family safe word</h2>
+        <p>
+          Scammers can now copy a relative's voice with AI. Agree on a secret word with your family.
+          If a "relative" calls asking for urgent money, ask for the word. A cloned voice will not
+          know it.
+        </p>
+        <form id="safeword-form" class="safeword-form">
+          <label for="safeword" class="field-label">Your family safe word</label>
+          <p id="safeword-hint" class="hint">
+            Saved only on this phone. It is never sent to our server or anyone else.
+          </p>
+          <input
+            id="safeword"
+            type="password"
+            class="text-input"
+            maxlength="40"
+            autocomplete="off"
+            aria-describedby="safeword-hint"
+          />
+          <div class="input-tools">
+            <button type="submit" class="btn btn-primary">Save safe word</button>
+            <button type="button" class="btn btn-secondary" id="safeword-show" aria-pressed="false">
+              Show
+            </button>
+            <button type="button" class="btn btn-link" id="safeword-clear">Remove</button>
+          </div>
+          <p id="safeword-status" class="hint" role="status"></p>
+        </form>
       </section>
 
       <!-- Facts -->

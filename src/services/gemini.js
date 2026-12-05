@@ -3,7 +3,13 @@
  * treats the user's message as untrusted data and validates every response.
  */
 import { GoogleGenAI } from '@google/genai';
-import { LIMITS, SAFE_REPLY_SCRIPT, SAFETY_FACTS, VERDICT } from '../config/constants.js';
+import {
+  LIMITS,
+  SAFE_REPLY_SCRIPT,
+  SAFETY_FACTS,
+  SCAM_STAGE,
+  VERDICT,
+} from '../config/constants.js';
 import { SPEECH_CODES } from '../config/languages.js';
 
 export const DEFAULT_MODEL = 'gemini-3.5-flash';
@@ -31,6 +37,18 @@ export const RESULT_SCHEMA = Object.freeze({
     whatToDoNow: { type: 'array', items: { type: 'string' } },
     whatNotToDo: { type: 'array', items: { type: 'string' } },
     explainSimply: { type: 'string' },
+    stage: {
+      type: 'string',
+      enum: Object.values(SCAM_STAGE),
+      description:
+        'Where the scam is: APPROACH (first contact), HOOK (fear, trust, pressure), PAYMENT (asking for money, OTP, details, app install or link click). NONE if not a scam.',
+    },
+    followUpQuestions: {
+      type: 'array',
+      items: { type: 'string' },
+      description:
+        'Only when SUSPICIOUS: 1-2 short yes/no questions whose answers would most change the verdict. Otherwise empty.',
+    },
     detectedLanguage: {
       type: 'string',
       description:
@@ -50,6 +68,8 @@ export const RESULT_SCHEMA = Object.freeze({
     'whatToDoNow',
     'whatNotToDo',
     'explainSimply',
+    'stage',
+    'followUpQuestions',
     'detectedLanguage',
     'localSummary',
   ],
@@ -72,6 +92,8 @@ export const SYSTEM_INSTRUCTION = [
   '- Quote the exact words that show each red flag. Never invent quotes.',
   '- Write very simple English (grade 5), short sentences, no jargon. 2-4 action steps, most urgent first.',
   '- explainSimply is at most 2 sentences.',
+  '- If the verdict is SUSPICIOUS, ask 1-2 short yes/no followUpQuestions that would settle it (for example "Did they ask you to install an app?"). Otherwise return an empty list.',
+  '- If "Answers to follow-up questions" are given, use them to reach a final verdict and return no more questions.',
   '- Messages may be in any of the 22 scheduled languages of India, in native script, romanised (Hinglish, Tanglish, Benglish) or mixed with English. Understand them fully; scam patterns are the same in every language.',
   '- Write every field in simple English, except localSummary, which must be in the language of the message so the user can read it in their own language.',
   '- A "Sender" line, if present, is the phone number or SMS header the user received it from. In India real banks and government send SMS from registered headers like VM-SBIBNK-S and call from the 1600 series, never from personal 10-digit mobiles or foreign numbers.',
@@ -129,6 +151,14 @@ export function normalizeResult(raw) {
         ? raw.localSummary.trim().slice(0, 600)
         : '',
     saySafely: verdict === VERDICT.LIKELY_SAFE ? null : SAFE_REPLY_SCRIPT,
+    stage:
+      verdict === VERDICT.LIKELY_SAFE
+        ? SCAM_STAGE.NONE
+        : Object.values(SCAM_STAGE).includes(raw.stage) && raw.stage !== SCAM_STAGE.NONE
+          ? raw.stage
+          : SCAM_STAGE.HOOK,
+    followUpQuestions:
+      verdict === VERDICT.SUSPICIOUS ? cleanList(raw.followUpQuestions).slice(0, 2) : [],
     source: 'ai',
   };
 }
@@ -138,13 +168,17 @@ export function normalizeResult(raw) {
  * @param {{text?: string, image?: {mimeType: string, data: string}|null}} input
  * @returns {object[]}
  */
-export function buildParts({ text, image, sender }) {
+export function buildParts({ text, image, sender, followUp = [] }) {
   const parts = [];
   if (sender) parts.push({ text: `Sender: ${sender}` });
   if (text) parts.push({ text: `Check this for scams.\n<<<MESSAGE>>>\n${text}\n<<<END>>>` });
   if (image) {
     if (!text) parts.push({ text: 'Check this screenshot for scams.' });
     parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+  }
+  if (followUp.length > 0) {
+    const answers = followUp.map(({ question, answer }) => `Q: ${question}\nA: ${answer}`);
+    parts.push({ text: `Answers to follow-up questions (from the user):\n${answers.join('\n')}` });
   }
   return parts;
 }

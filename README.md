@@ -44,12 +44,20 @@ while still handling courier, job, investment, lottery, remote-access-app and cl
 5. **🔗 Link inspector.** Every link is checked against official domains (`onlinesbi.sbi`, `hdfcbank.com`, `*.gov.in` …).
    Lookalikes such as `sbi-kyc-update.in` are marked **⛔ Fake website**, and short links, risky endings (.xyz, .top),
    raw IPs and punycode are flagged. Official links aren't penalised, which reduces false alarms.
-6. **🆘 Act now** — one-tap **call 1930** (National Cyber Crime Helpline), report on **cybercrime.gov.in**, report
+6. **📊 Scam-stage meter.** Every result is placed on the scam cycle from the brief: **1. Contact → 2. Pressure →
+   3. Money or details asked**, with a plain warning such as *"This is the last step before you lose money."*
+7. **❓ Follow-up questions when unsure.** If the verdict is SUSPICIOUS, Gemini asks 1–2 targeted yes/no questions
+   (*"Did they ask you to install an app?"*). The answers are sent back for a final verdict, asked once only. The rule
+   engine has its own questions for when the AI is unavailable. Fewer false alarms, fewer missed scams.
+8. **🔑 Family safe word against cloned voices.** Families agree on a secret word, stored **only in the browser**
+   (never sent to the server). When a "relative in trouble" scam is detected, the app tells the user to ask for the
+   word, because a cloned AI voice won't know it.
+9. **🆘 Act now** — one-tap **call 1930** (National Cyber Crime Helpline), report on **cybercrime.gov.in**, report
    the number on **Sanchar Saathi (Chakshu)**.
-7. **👪 Tell my family** — share the verdict to WhatsApp or any app in one tap.
-8. **♿ Built for elderly users** — 18px base text, **Larger text** and **High contrast** modes, **Read aloud**,
+10. **👪 Tell my family** — share the verdict to WhatsApp or any app in one tap.
+11. **♿ Built for elderly users** — 18px base text, **Larger text** and **High contrast** modes, **Read aloud**,
    big touch targets (≥ 44px), simple words, works on a 320px-wide phone.
-9. **Never fails silently** — if Gemini is slow or down, the rule engine answers instead, and the page says so.
+12. **Never fails silently** — if Gemini is slow or down, the rule engine answers instead, and the page says so.
 
 ## How it works
 
@@ -113,7 +121,7 @@ in the browser (max 1600px, JPEG) before upload, a 15s AI timeout with instant f
 ## Testing
 
 ```bash
-npm test     # 107 tests: rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
+npm test     # 120 tests: scam stages, follow-up flow, rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
 npm run lint
 ```
 

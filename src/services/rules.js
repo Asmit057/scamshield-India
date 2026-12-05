@@ -2,7 +2,7 @@
  * Deterministic scam detector. It needs no network, answers instantly, powers
  * the "I'm on a call right now" mode and is the fallback when the AI is unavailable.
  */
-import { VERDICT, SAFE_REPLY_SCRIPT } from '../config/constants.js';
+import { VERDICT, SAFE_REPLY_SCRIPT, SCAM_STAGE } from '../config/constants.js';
 import { MULTILINGUAL_FLAGS, detectLanguage } from '../config/languages.js';
 import { inspectLinks, inspectSender } from './signals.js';
 
@@ -321,6 +321,50 @@ function explain(verdict, label) {
   return 'We did not find common scam signs. Still, never share OTPs or send money to someone you have not verified.';
 }
 
+/** Red flags that mean the scammer has reached the "ask": money, codes, apps or links. */
+const PAYMENT_STAGE_HINT = /OTP|PIN|pay|money|fee|transfer|install|APK|remote|Unsafe link/i;
+
+/**
+ * Places a result on the scam cycle: approach, hook (pressure) or payment.
+ * @param {string} verdict
+ * @param {{flag: string}[]} flags
+ * @returns {string} One of SCAM_STAGE.
+ */
+export function stageFor(verdict, flags) {
+  if (verdict === VERDICT.LIKELY_SAFE) return SCAM_STAGE.NONE;
+  if (flags.some(({ flag }) => PAYMENT_STAGE_HINT.test(flag))) return SCAM_STAGE.PAYMENT;
+  if (flags.length > 0) return SCAM_STAGE.HOOK;
+  return SCAM_STAGE.APPROACH;
+}
+
+/**
+ * Questions that settle an unclear (SUSPICIOUS) rule-based result. Answering
+ * "yes" adds the flag; these are used when the AI is not available.
+ */
+export const FOLLOW_UP_QUESTIONS = Object.freeze([
+  {
+    question: 'Did they ask for money, an OTP, PIN, card details or to install an app?',
+    flag: 'You said they asked for money, an OTP or an app install',
+    weight: 6,
+  },
+  {
+    question: 'Did they threaten you with arrest, a fine, or your account or SIM being blocked?',
+    flag: 'You said they threatened you',
+    weight: 4,
+  },
+]);
+
+/**
+ * Converts "yes" answers to the rule engine's own follow-up questions into flags.
+ * @param {{question: string, answer: string}[]} followUp
+ * @returns {object[]}
+ */
+function followUpFlags(followUp) {
+  return FOLLOW_UP_QUESTIONS.filter(({ question }) =>
+    followUp.some((item) => item.question === question && item.answer === 'yes'),
+  ).map(({ flag, weight }) => ({ flag, quote: '', weight }));
+}
+
 /**
  * Assembles a complete result in the same shape the AI returns.
  * @param {string} verdict
@@ -348,6 +392,8 @@ function buildResult(verdict, score, typeKey, flags) {
     whatNotToDo: [...WHAT_NOT_TO_DO],
     explainSimply: explain(verdict, label),
     saySafely: verdict === VERDICT.LIKELY_SAFE ? null : SAFE_REPLY_SCRIPT,
+    stage: stageFor(verdict, flags),
+    followUpQuestions: [],
     source: 'rules',
   };
 }
@@ -356,10 +402,11 @@ function buildResult(verdict, score, typeKey, flags) {
  * Analyses a message with the rule engine: wording in English and Indian
  * languages, link inspection and sender checks.
  * @param {string} text Message, SMS or call description.
- * @param {{sender?: string}} [options] Phone number or SMS header that sent it.
+ * @param {{sender?: string, followUp?: {question: string, answer: string}[]}} [options]
+ *   Sender (phone number or SMS header) and answers to earlier follow-up questions.
  * @returns {object} Analysis result with links, sender check and language.
  */
-export function analyzeWithRules(text, { sender } = {}) {
+export function analyzeWithRules(text, { sender, followUp = [] } = {}) {
   const linkReport = inspectLinks(text);
   const senderCheck = inspectSender(sender, text);
   const flags = [
@@ -367,6 +414,7 @@ export function analyzeWithRules(text, { sender } = {}) {
     ...detectRedFlags(text).filter(({ flag }) => !(linkReport.allOfficial && flag === LINK_FLAG)),
     ...linkReport.flags,
     ...(senderCheck?.flags ?? []),
+    ...followUpFlags(followUp),
   ];
   const score = flags.reduce((sum, { weight }) => sum + weight, 0);
   const verdict = verdictForScore(score);
@@ -377,6 +425,11 @@ export function analyzeWithRules(text, { sender } = {}) {
     senderCheck: senderCheck ? { kind: senderCheck.kind, note: senderCheck.note } : null,
     detectedLanguage: language,
     speechLang,
+    // Ask once when unsure; never ask again after the user has answered.
+    followUpQuestions:
+      verdict === VERDICT.SUSPICIOUS && followUp.length === 0
+        ? FOLLOW_UP_QUESTIONS.map(({ question }) => question)
+        : [],
   };
 }
 

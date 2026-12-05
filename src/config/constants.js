@@ -20,6 +20,20 @@ export const LIMITS = Object.freeze({
   AI_TIMEOUT_MS: 15000,
 });
 
+/**
+ * The three stages of a scam, from the organisers' "scam cycle":
+ * contact (approach), pressure (hook) and the ask for money or details.
+ */
+export const SCAM_STAGE = Object.freeze({
+  NONE: 'NONE',
+  APPROACH: 'APPROACH',
+  HOOK: 'HOOK',
+  PAYMENT: 'PAYMENT',
+});
+
+/** Allowed answers to follow-up questions. */
+export const FOLLOW_UP_ANSWERS = Object.freeze(['yes', 'no', 'unsure']);
+
 /** Image types accepted for screenshot analysis. */
 export const ALLOWED_IMAGE_TYPES = Object.freeze(['image/png', 'image/jpeg', 'image/webp']);
 
