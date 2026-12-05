@@ -22,6 +22,8 @@ const SAMPLES = {
   lottery: 'Congratulations, you have won KBC lottery of 25 lakh. Pay tax of Rs 15000 to claim.',
   familyEmergency:
     'Papa I had an accident, I am at the hospital, please send money urgently to this UPI.',
+  utility:
+    'Your electricity will be disconnected tonight at 9.30 pm because last month bill was not updated. Please immediately call our officer 9876543210.',
   safe: 'Hi, are we still meeting at 5 pm at the park tomorrow?',
   bankOtpNotice: 'Your OTP for login is 482913. Never share your OTP with anyone. - SBI',
 };
@@ -60,6 +62,7 @@ describe('analyzeWithRules', () => {
     ['investment', 'Investment'],
     ['lottery', 'Lottery'],
     ['familyEmergency', 'Family emergency'],
+    ['utility', 'Electricity'],
   ];
 
   for (const [key, label] of expectations) {

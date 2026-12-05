@@ -70,7 +70,11 @@ export function createAnalysisService({ aiAnalyzer, logger = silentLogger }) {
         logger.info('ai_analysis_ok', { ms: Date.now() - started, verdict: aiResult.verdict });
         return ruleResult ? applySafetyNet(aiResult, ruleResult) : aiResult;
       } catch (error) {
-        logger.warn('ai_analysis_failed', { ms: Date.now() - started, reason: error.name });
+        logger.warn('ai_analysis_failed', {
+          ms: Date.now() - started,
+          reason: error.name,
+          status: error.status,
+        });
         if (ruleResult)
           return { ...ruleResult, notice: 'AI is busy, so this is a quick rule-based check.' };
         throw new ServiceUnavailableError(

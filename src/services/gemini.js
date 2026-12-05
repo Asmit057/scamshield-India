@@ -5,7 +5,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { LIMITS, SAFE_REPLY_SCRIPT, SAFETY_FACTS, VERDICT } from '../config/constants.js';
 
-export const DEFAULT_MODEL = 'gemini-flash-latest';
+export const DEFAULT_MODEL = 'gemini-3.5-flash';
 const MAX_ITEMS = 8;
 const MAX_ITEM_CHARS = 300;
 

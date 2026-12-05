@@ -123,6 +123,19 @@ const RED_FLAGS = Object.freeze([
       /(urgent(ly)?|immediately|within \d+ ?(min|minutes|hours|hrs)|today itself|right now|last (chance|warning)|or else|failing which)/i,
   },
   {
+    type: 'utility',
+    weight: 4,
+    flag: 'Threatens to cut your electricity, gas or SIM',
+    pattern:
+      /(electricity|power|light|gas|connection|sim|mobile number).{0,40}(will be |is being |to be )?(disconnect|cut|deactivat|block)/i,
+  },
+  {
+    type: 'utility',
+    weight: 2,
+    flag: 'Asks you to call a personal mobile number',
+    pattern: /(call|contact|whatsapp)\b.{0,40}\b[6-9]\d{9}\b/i,
+  },
+  {
     weight: 2,
     flag: 'Asks you to pay or transfer money',
     pattern: /(pay|transfer|send|deposit)\b.{0,30}(₹|rs\.?|inr|money|amount|fees?|upi)/i,
@@ -180,6 +193,14 @@ const SCAM_TYPES = Object.freeze({
     doNow: [
       'Do not invest. Guaranteed high returns are always a lie.',
       'Check if the company is registered on the SEBI website before any investment.',
+    ],
+  },
+  utility: {
+    label: 'Electricity / utility bill scam',
+    doNow: [
+      'Do not call the number in the message. Officials do not text personal mobile numbers.',
+      'Check your bill on the official app or website of your electricity or gas provider.',
+      'Report the message on Sanchar Saathi (Chakshu).',
     ],
   },
   lottery: {

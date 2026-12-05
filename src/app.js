@@ -62,7 +62,7 @@ export function createApp({
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
-  app.use(express.static(PUBLIC_DIR, { maxAge: '1h', index: 'index.html' }));
+  app.use(express.static(PUBLIC_DIR, { maxAge: '10m', index: 'index.html' }));
 
   // Final error handler: known errors get their own status, everything else is a safe 500.
   app.use((err, _req, res, _next) => {

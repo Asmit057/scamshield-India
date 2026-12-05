@@ -56,7 +56,7 @@ while still handling courier, job, investment, lottery, remote-access-app and cl
                                             │     escalate an AI "safe"     │
                                             └──────────────┬────────────────┘
                                                            ▼
-                                             Google Gemini API (gemini-flash-latest)
+                                             Google Gemini API (gemini-3.5-flash)
 ```
 
 - **Structured output:** Gemini is called with `responseMimeType: application/json` and a JSON Schema, and the
@@ -95,13 +95,13 @@ colour), WCAG AA contrast, `prefers-reduced-motion` support, and keyboard-only u
 
 ## Efficiency
 
-No frontend framework and no build step. gzip compression, static files cached for 1 hour, screenshots shrunk
+No frontend framework and no build step. gzip compression, static files cached for 10 minutes, screenshots shrunk
 in the browser (max 1600px, JPEG) before upload, a 15s AI timeout with instant fallback, and a small Alpine image.
 
 ## Testing
 
 ```bash
-npm test     # 64 tests: rule engine, validation, Gemini service (mocked), API routes, security headers, rate limiting
+npm test     # 65 tests: rule engine, validation, Gemini service (mocked), API routes, security headers, rate limiting
 npm run lint
 ```
 
