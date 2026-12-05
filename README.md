@@ -125,6 +125,9 @@ npm test     # 121 tests: scam stages, follow-up flow, rule engine, 10 Indian la
 npm run lint
 ```
 
+A manual test guide with step-by-step checks and expected results for all 18 features is in
+[`docs/ScamShield-Feature-Test-Guide.pdf`](docs/ScamShield-Feature-Test-Guide.pdf).
+
 Tests never call the real Gemini API. The client is injected and mocked, including failure and timeout paths.
 
 ## Run locally
