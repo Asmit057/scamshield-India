@@ -37,7 +37,7 @@ const LINK_UI = {
 
 const MAX_IMAGE_SIDE = 1600;
 const STORAGE_KEYS = {
-  large: 'ss-large-text',
+  textSize: 'ss-text-size',
   contrast: 'ss-high-contrast',
   safeWord: 'ss-family-safe-word',
 };
@@ -83,8 +83,10 @@ const els = {
   panicQuestions: $('panic-questions'),
   helplines: $('helplines'),
   facts: $('facts'),
-  toggleLarge: $('toggle-large'),
-  toggleContrast: $('toggle-contrast'),
+  displayOpen: $('display-open'),
+  displayPanel: $('display-panel'),
+  displayDone: $('display-done'),
+  contrastSwitch: $('contrast-switch'),
 };
 
 const state = { image: null, config: null, lastResult: null, lastRequest: null };
@@ -121,23 +123,68 @@ async function postJson(url, body) {
 
 /* ---------- Display settings ---------- */
 
-function applySetting(button, className, key, on) {
-  document.documentElement.classList.toggle(className, on);
-  button.setAttribute('aria-pressed', String(on));
-  localStorage.setItem(key, on ? '1' : '0');
+/** Text sizes offered in the "Easy reading" menu, mapped to <html> classes. */
+const TEXT_SIZES = { normal: null, large: 'large-text', xlarge: 'xlarge-text' };
+
+/**
+ * Applies and remembers a text size.
+ * @param {string} size One of the TEXT_SIZES keys.
+ */
+function applyTextSize(size) {
+  const chosen = size in TEXT_SIZES ? size : 'normal';
+  for (const className of Object.values(TEXT_SIZES)) {
+    if (className) document.documentElement.classList.remove(className);
+  }
+  if (TEXT_SIZES[chosen]) document.documentElement.classList.add(TEXT_SIZES[chosen]);
+  for (const button of els.displayPanel.querySelectorAll('[data-size]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.size === chosen));
+  }
+  localStorage.setItem(STORAGE_KEYS.textSize, chosen);
 }
 
-function initDisplayToggles() {
-  const pairs = [
-    [els.toggleLarge, 'large-text', STORAGE_KEYS.large],
-    [els.toggleContrast, 'high-contrast', STORAGE_KEYS.contrast],
-  ];
-  for (const [button, className, key] of pairs) {
-    applySetting(button, className, key, localStorage.getItem(key) === '1');
-    button.addEventListener('click', () =>
-      applySetting(button, className, key, button.getAttribute('aria-pressed') !== 'true'),
-    );
+/**
+ * Applies and remembers high-contrast mode.
+ * @param {boolean} on
+ */
+function applyContrast(on) {
+  document.documentElement.classList.toggle('high-contrast', on);
+  els.contrastSwitch.setAttribute('aria-checked', String(on));
+  localStorage.setItem(STORAGE_KEYS.contrast, on ? '1' : '0');
+}
+
+/**
+ * Opens or closes the "Easy reading" menu.
+ * @param {boolean} open
+ * @param {{returnFocus?: boolean}} [options]
+ */
+function setDisplayMenu(open, { returnFocus = false } = {}) {
+  els.displayPanel.hidden = !open;
+  els.displayOpen.setAttribute('aria-expanded', String(open));
+  if (open) els.displayPanel.querySelector('[aria-pressed="true"]')?.focus();
+  else if (returnFocus) els.displayOpen.focus();
+}
+
+function initDisplaySettings() {
+  applyTextSize(localStorage.getItem(STORAGE_KEYS.textSize) ?? 'normal');
+  applyContrast(localStorage.getItem(STORAGE_KEYS.contrast) === '1');
+
+  els.displayOpen.addEventListener('click', () => setDisplayMenu(els.displayPanel.hidden));
+  els.displayDone.addEventListener('click', () => setDisplayMenu(false, { returnFocus: true }));
+  for (const button of els.displayPanel.querySelectorAll('[data-size]')) {
+    button.addEventListener('click', () => applyTextSize(button.dataset.size));
   }
+  els.contrastSwitch.addEventListener('click', () =>
+    applyContrast(els.contrastSwitch.getAttribute('aria-checked') !== 'true'),
+  );
+  // Close with Escape or by clicking anywhere outside the menu.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !els.displayPanel.hidden) {
+      setDisplayMenu(false, { returnFocus: true });
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!els.displayPanel.hidden && !event.target.closest('.display')) setDisplayMenu(false);
+  });
 }
 
 /* ---------- Config: helplines, facts, panic questions ---------- */
@@ -681,7 +728,7 @@ function initEvents() {
   }
 }
 
-initDisplayToggles();
+initDisplaySettings();
 initSafeWord();
 initEvents();
 initMic();

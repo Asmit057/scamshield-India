@@ -23,13 +23,66 @@
             <span class="brand-icon" aria-hidden="true">🛡️</span>
             <span>ScamShield</span>
           </p>
-          <div class="display-toggles" role="group" aria-label="Display settings">
-            <button type="button" class="toggle" id="toggle-large" aria-pressed="false">
-              A+ Larger text
+          <div class="display">
+            <button
+              type="button"
+              class="display-btn"
+              id="display-open"
+              aria-expanded="false"
+              aria-controls="display-panel"
+            >
+              <svg class="display-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M3 6h7M6.5 6v12M13 10h8M17 10v8"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <span>Easy reading</span>
             </button>
-            <button type="button" class="toggle" id="toggle-contrast" aria-pressed="false">
-              <span aria-hidden="true">◐</span> High contrast
-            </button>
+
+            <div id="display-panel" class="display-panel" hidden>
+              <p class="panel-title">Make it easier to read</p>
+
+              <p class="panel-label" id="size-label">Text size</p>
+              <div class="segmented" role="group" aria-labelledby="size-label">
+                <button type="button" data-size="normal" aria-pressed="true">
+                  <span class="size-glyph size-s" aria-hidden="true">A</span>
+                  <span>Normal</span>
+                </button>
+                <button type="button" data-size="large" aria-pressed="false">
+                  <span class="size-glyph size-m" aria-hidden="true">A</span>
+                  <span>Large</span>
+                </button>
+                <button type="button" data-size="xlarge" aria-pressed="false">
+                  <span class="size-glyph size-l" aria-hidden="true">A</span>
+                  <span>Extra large</span>
+                </button>
+              </div>
+
+              <div class="switch-row">
+                <span id="contrast-label" class="panel-label">
+                  High contrast
+                  <span class="panel-hint">Black background, bright text</span>
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  id="contrast-switch"
+                  class="switch"
+                  aria-checked="false"
+                  aria-labelledby="contrast-label"
+                >
+                  <span class="switch-knob" aria-hidden="true"></span>
+                </button>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-wide panel-done" id="display-done">
+                Done
+              </button>
+            </div>
           </div>
         </div>
       </header>

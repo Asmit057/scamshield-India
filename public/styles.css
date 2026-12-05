@@ -29,7 +29,11 @@
 }
 
 html.large-text {
-  font-size: 137.5%; /* 22px base */
+  font-size: 131.25%; /* 21px base */
+}
+
+html.xlarge-text {
+  font-size: 150%; /* 24px base */
 }
 
 *,
@@ -126,7 +130,7 @@ a {
 
 .header-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
@@ -143,34 +147,191 @@ a {
   letter-spacing: -0.01em;
 }
 
-.display-toggles {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+/* "Easy reading" menu */
+.display {
+  position: relative;
 }
 
-.toggle {
+.display-btn {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 700;
   min-height: 44px;
-  padding: 0.4rem 0.9rem;
+  padding: 0.4rem 1rem 0.4rem 0.75rem;
   border-radius: 999px;
-  border: 1.5px solid rgb(255 255 255 / 55%);
-  background: rgb(255 255 255 / 10%);
+  border: 1.5px solid rgb(255 255 255 / 45%);
+  background: rgb(255 255 255 / 12%);
   color: #fff;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
-.toggle:hover {
-  background: rgb(255 255 255 / 20%);
+.display-btn:hover,
+.display-btn[aria-expanded='true'] {
+  background: rgb(255 255 255 / 22%);
 }
 
-.toggle[aria-pressed='true'] {
+.display-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.display-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.6rem);
+  z-index: 20;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1.1rem;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 50px rgb(15 23 42 / 30%);
+  animation: rise 0.18s ease-out;
+}
+
+.panel-title {
+  margin: 0 0 0.9rem;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.panel-label {
+  display: block;
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.panel-hint {
+  display: block;
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.segmented button {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-height: 64px;
+  padding: 0.35rem 0.25rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.segmented button:hover {
+  background: var(--primary-soft);
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 10%);
+}
+
+.size-glyph {
+  font-weight: 800;
+  line-height: 1;
+}
+
+.size-s {
+  font-size: 1rem;
+}
+
+.size-m {
+  font-size: 1.35rem;
+}
+
+.size-l {
+  font-size: 1.7rem;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.switch-row .panel-label {
+  margin: 0;
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 3.4rem;
+  height: 2rem;
+  border-radius: 999px;
+  border: 2px solid var(--field-border);
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
   background: #fff;
-  color: var(--navy);
-  border-color: #fff;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 30%);
+  transition: transform 0.15s ease;
+}
+
+.switch[aria-checked='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.switch[aria-checked='true'] .switch-knob {
+  transform: translateX(1.4rem);
+  background: #000;
+}
+
+.panel-done {
+  min-height: 46px;
+}
+
+/* On phones the menu spans the screen instead of hanging off the button. */
+@media (max-width: 40rem) {
+  .display-panel {
+    position: fixed;
+    top: 4.25rem;
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+  }
 }
 
 .hero {
@@ -981,4 +1142,18 @@ html.high-contrast .stage-steps li.current {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+html.high-contrast .display-btn {
+  background: #000;
+  border-color: #fff;
+}
+
+html.high-contrast .display-panel {
+  box-shadow: none;
+  border: 2px solid #fff;
+}
+
+html.high-contrast .switch[aria-checked='true'] .switch-knob {
+  background: #000;
 }
