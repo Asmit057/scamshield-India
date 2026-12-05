@@ -71,7 +71,8 @@ export function createAnalysisService({ aiAnalyzer, logger = silentLogger }) {
         return ruleResult ? applySafetyNet(aiResult, ruleResult) : aiResult;
       } catch (error) {
         logger.warn('ai_analysis_failed', { ms: Date.now() - started, reason: error.name });
-        if (ruleResult) return { ...ruleResult, notice: 'AI is busy, so this is a quick rule-based check.' };
+        if (ruleResult)
+          return { ...ruleResult, notice: 'AI is busy, so this is a quick rule-based check.' };
         throw new ServiceUnavailableError(
           'We could not read the screenshot right now. Please type or paste the message instead.',
         );

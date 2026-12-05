@@ -25,19 +25,22 @@ const RED_FLAGS = Object.freeze([
     type: 'digitalArrest',
     weight: 3,
     flag: 'Threatens arrest, a warrant or a criminal case',
-    pattern: /\b(arrest(ed)?|warrant|fir\b|money laundering|case (has been |is )?(registered|filed)|legal action)/i,
+    pattern:
+      /\b(arrest(ed)?|warrant|fir\b|money laundering|case (has been |is )?(registered|filed)|legal action)/i,
   },
   {
     type: 'digitalArrest',
     weight: 2,
     flag: 'Claims to be police, CBI, ED, customs or another authority',
-    pattern: /\b(cbi|police|enforcement directorate|\bed\b officer|narcotics|ncb|customs|cyber ?(cell|crime)|crime branch|trai|rbi officer|income tax officer)\b/i,
+    pattern:
+      /\b(cbi|police|enforcement directorate|\bed\b officer|narcotics|ncb|customs|cyber ?(cell|crime)|crime branch|trai|rbi officer|income tax officer)\b/i,
   },
   {
     type: 'digitalArrest',
     weight: 3,
     flag: 'Asks you to stay on a video call or keep it secret',
-    pattern: /(stay|remain|be) on (the )?(video )?call|do not (disconnect|cut)|don'?t (tell|inform)|keep (this|it) (secret|confidential)|tell no ?one/i,
+    pattern:
+      /(stay|remain|be) on (the )?(video )?call|do not (disconnect|cut)|don'?t (tell|inform)|keep (this|it) (secret|confidential)|tell no ?one/i,
   },
   {
     type: 'bankKyc',
@@ -51,7 +54,8 @@ const RED_FLAGS = Object.freeze([
     type: 'bankKyc',
     weight: 3,
     flag: 'Says your KYC, PAN, Aadhaar or account will be blocked',
-    pattern: /((kyc|pan|aadhaa?r).{0,40}(update|expir|block|suspend|verify|pending))|(account|card|sim).{0,20}(will be |is |has been )?(blocked|suspended|frozen|deactivated|closed)/i,
+    pattern:
+      /((kyc|pan|aadhaa?r).{0,40}(update|expir|block|suspend|verify|pending))|(account|card|sim).{0,20}(will be |is |has been )?(blocked|suspended|frozen|deactivated|closed)/i,
   },
   {
     type: 'remoteAccess',
@@ -69,7 +73,8 @@ const RED_FLAGS = Object.freeze([
     type: 'courier',
     weight: 4,
     flag: 'Says a parcel in your name has drugs or illegal items',
-    pattern: /(parcel|package|courier|shipment|fedex|dhl).{0,80}(drugs|illegal|seized|contraband|passports|customs)/i,
+    pattern:
+      /(parcel|package|courier|shipment|fedex|dhl).{0,80}(drugs|illegal|seized|contraband|passports|customs)/i,
   },
   {
     type: 'job',
@@ -81,19 +86,22 @@ const RED_FLAGS = Object.freeze([
     type: 'job',
     weight: 2,
     flag: 'Offers easy money for simple online tasks',
-    pattern: /(work from home|part[- ]time|like (videos|youtube)|rate (hotels|products)|daily (income|earning)|earn .{0,20}(per day|daily|from home))/i,
+    pattern:
+      /(work from home|part[- ]time|like (videos|youtube)|rate (hotels|products)|daily (income|earning)|earn .{0,20}(per day|daily|from home))/i,
   },
   {
     type: 'investment',
     weight: 4,
     flag: 'Promises guaranteed or very high returns',
-    pattern: /(double (your )?money|guaranteed (returns?|profits?)|\d+\s?% (daily|weekly|per day) (returns?|profits?))/i,
+    pattern:
+      /(double (your )?money|guaranteed (returns?|profits?)|\d+\s?% (daily|weekly|per day) (returns?|profits?))/i,
   },
   {
     type: 'investment',
     weight: 2,
     flag: 'Invites you to a trading or crypto tips group',
-    pattern: /((crypto|stock|share|trading) (tips|group|signals)|ipo allotment|vip (group|channel))/i,
+    pattern:
+      /((crypto|stock|share|trading) (tips|group|signals)|ipo allotment|vip (group|channel))/i,
   },
   {
     type: 'lottery',
@@ -105,12 +113,14 @@ const RED_FLAGS = Object.freeze([
     type: 'familyEmergency',
     weight: 3,
     flag: 'Describes a family emergency and asks for money fast',
-    pattern: /(accident|hospital|in trouble|police station|emergency).{0,80}(send|transfer|need) .{0,20}(money|rs|₹|amount)/i,
+    pattern:
+      /(accident|hospital|in trouble|police station|emergency).{0,80}(send|transfer|need) .{0,20}(money|rs|₹|amount)/i,
   },
   {
     weight: 2,
     flag: 'Creates urgency or gives a deadline',
-    pattern: /(urgent(ly)?|immediately|within \d+ ?(min|minutes|hours|hrs)|today itself|right now|last (chance|warning)|or else|failing which)/i,
+    pattern:
+      /(urgent(ly)?|immediately|within \d+ ?(min|minutes|hours|hrs)|today itself|right now|last (chance|warning)|or else|failing which)/i,
   },
   {
     weight: 2,
@@ -268,7 +278,7 @@ function confidenceFor(verdict, score) {
  */
 function explain(verdict, label) {
   if (verdict === VERDICT.SCAM) {
-    return `This looks like a ${label}. Stop talking to them and do not send money or share any details.`;
+    return `This looks like a scam (${label}). Stop talking to them and do not send money or share any details.`;
   }
   if (verdict === VERDICT.SUSPICIOUS) {
     return 'Some signs here are common in scams. Check with the real company or person on a number you already know before you do anything.';
@@ -286,15 +296,22 @@ function explain(verdict, label) {
  */
 function buildResult(verdict, score, typeKey, flags) {
   const type = typeKey ? SCAM_TYPES[typeKey] : null;
-  const label = type ? type.label : verdict === VERDICT.LIKELY_SAFE ? 'None detected' : 'Possible scam';
+  const label = type
+    ? type.label
+    : verdict === VERDICT.LIKELY_SAFE
+      ? 'None detected'
+      : 'Possible scam';
   return {
     verdict,
     confidence: confidenceFor(verdict, score),
     scamType: label,
     redFlags: flags.map(({ flag, quote }) => ({ flag, quote })),
-    whatToDoNow: verdict === VERDICT.LIKELY_SAFE ? [...GENERIC_DO_NOW.slice(1)] : [...(type?.doNow ?? GENERIC_DO_NOW)],
+    whatToDoNow:
+      verdict === VERDICT.LIKELY_SAFE
+        ? [...GENERIC_DO_NOW.slice(1)]
+        : [...(type?.doNow ?? GENERIC_DO_NOW)],
     whatNotToDo: [...WHAT_NOT_TO_DO],
-    explainSimply: explain(verdict, label.toLowerCase()),
+    explainSimply: explain(verdict, label),
     saySafely: verdict === VERDICT.LIKELY_SAFE ? null : SAFE_REPLY_SCRIPT,
     source: 'rules',
   };

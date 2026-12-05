@@ -1,0 +1,449 @@
+/**
+ * ScamShield front end. All AI text is rendered with textContent (never innerHTML)
+ * so nothing from a message or a model response can run as code.
+ */
+
+const VERDICT_UI = {
+  SCAM: { icon: '⛔', title: 'This is a SCAM', sub: 'Stop now. Do not pay or share anything.' },
+  SUSPICIOUS: {
+    icon: '⚠️',
+    title: 'Be careful',
+    sub: 'This looks suspicious. Check before you act.',
+  },
+  LIKELY_SAFE: { icon: '✅', title: 'Looks safe', sub: 'No common scam signs found.' },
+};
+
+const EXAMPLES = {
+  arrest:
+    'A man on WhatsApp video call says he is a CBI officer. He says a parcel with drugs was sent using my Aadhaar and I am under digital arrest. He says I must stay on the video call, not tell my family, and transfer money to an RBI account to prove I am innocent.',
+  kyc: 'Dear Customer, your SBI account KYC is pending and your account will be blocked today. Update immediately at http://sbi-kyc-update.in and share the OTP to verify.',
+  job: 'Hello! Part-time job from home. Like YouTube videos and earn Rs 3000 per day. Pay a registration fee of Rs 499 to join our Telegram task group.',
+  safe: 'Hi beta, are we still meeting for lunch on Sunday at 1 pm? Call me when you are free.',
+};
+
+const MAX_IMAGE_SIDE = 1600;
+const STORAGE_KEYS = { large: 'ss-large-text', contrast: 'ss-high-contrast' };
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  form: $('check-form'),
+  message: $('message'),
+  count: $('message-count'),
+  checkBtn: $('check-btn'),
+  formError: $('form-error'),
+  file: $('screenshot'),
+  preview: $('preview'),
+  previewImg: $('preview-img'),
+  removeImage: $('remove-image'),
+  mic: $('mic-btn'),
+  micStatus: $('mic-status'),
+  result: $('result'),
+  resultBody: $('result-body'),
+  panicOpen: $('panic-open'),
+  panicForm: $('panic-form'),
+  panicQuestions: $('panic-questions'),
+  helplines: $('helplines'),
+  facts: $('facts'),
+  toggleLarge: $('toggle-large'),
+  toggleContrast: $('toggle-contrast'),
+};
+
+const state = { image: null, config: null, lastResult: null };
+
+/**
+ * Creates an element with optional class and text content.
+ * @param {string} tag
+ * @param {{className?: string, text?: string}} [options]
+ * @returns {HTMLElement}
+ */
+function el(tag, { className, text } = {}) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/**
+ * Posts JSON and returns the parsed body, throwing a friendly error on failure.
+ * @param {string} url
+ * @param {object} body
+ * @returns {Promise<object>}
+ */
+async function postJson(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  return data;
+}
+
+/* ---------- Display settings ---------- */
+
+function applySetting(button, className, key, on) {
+  document.documentElement.classList.toggle(className, on);
+  button.setAttribute('aria-pressed', String(on));
+  localStorage.setItem(key, on ? '1' : '0');
+}
+
+function initDisplayToggles() {
+  const pairs = [
+    [els.toggleLarge, 'large-text', STORAGE_KEYS.large],
+    [els.toggleContrast, 'high-contrast', STORAGE_KEYS.contrast],
+  ];
+  for (const [button, className, key] of pairs) {
+    applySetting(button, className, key, localStorage.getItem(key) === '1');
+    button.addEventListener('click', () =>
+      applySetting(button, className, key, button.getAttribute('aria-pressed') !== 'true'),
+    );
+  }
+}
+
+/* ---------- Config: helplines, facts, panic questions ---------- */
+
+function renderConfig(config) {
+  els.helplines.replaceChildren(
+    ...config.helplines.map(({ label, href }, index) => {
+      const li = el('li');
+      const link = el('a', {
+        className: `btn btn-wide ${index === 0 ? 'btn-danger' : 'btn-secondary'}`,
+        text: label,
+      });
+      link.href = href;
+      if (href.startsWith('http')) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      li.append(link);
+      return li;
+    }),
+  );
+
+  els.facts.replaceChildren(...config.facts.map((fact) => el('li', { text: fact })));
+
+  els.panicQuestions.replaceChildren(
+    ...config.questions.map(({ id, question }) => {
+      const fieldset = el('fieldset');
+      fieldset.append(el('legend', { text: question }));
+      const row = el('div', { className: 'yes-no' });
+      for (const [value, label] of [
+        ['yes', 'Yes'],
+        ['no', 'No'],
+      ]) {
+        const wrapper = el('label');
+        const input = el('input');
+        input.type = 'radio';
+        input.name = id;
+        input.value = value;
+        wrapper.append(input, document.createTextNode(label));
+        row.append(wrapper);
+      }
+      fieldset.append(row);
+      return fieldset;
+    }),
+  );
+}
+
+async function loadConfig() {
+  try {
+    const response = await fetch('/api/config');
+    if (!response.ok) throw new Error('config');
+    state.config = await response.json();
+    renderConfig(state.config);
+  } catch {
+    els.facts.replaceChildren(
+      el('li', { text: 'Could not load tips. You can still call 1930 for help.' }),
+    );
+  }
+}
+
+/* ---------- Result rendering ---------- */
+
+function listSection(title, items, ordered = false) {
+  const section = el('div');
+  section.append(el('h3', { text: title }));
+  const list = el(ordered ? 'ol' : 'ul', { className: 'steps' });
+  list.append(...items.map((item) => el('li', { text: item })));
+  section.append(list);
+  return section;
+}
+
+function renderResult(result) {
+  state.lastResult = result;
+  const ui = VERDICT_UI[result.verdict] ?? VERDICT_UI.SUSPICIOUS;
+  const nodes = [];
+
+  const verdict = el('div', { className: `verdict verdict-${result.verdict}` });
+  verdict.append(el('span', { className: 'verdict-icon', text: ui.icon }));
+  verdict.firstChild.setAttribute('aria-hidden', 'true');
+  const verdictText = el('div');
+  verdictText.append(
+    el('p', { className: 'verdict-title', text: ui.title }),
+    el('p', { className: 'verdict-sub', text: ui.sub }),
+  );
+  verdict.append(verdictText);
+  nodes.push(verdict);
+
+  if (result.scamType && result.verdict !== 'LIKELY_SAFE') {
+    nodes.push(el('p', { text: `Type: ${result.scamType} · Confidence: ${result.confidence}%` }));
+  }
+  if (result.explainSimply)
+    nodes.push(el('p', { className: 'explain', text: result.explainSimply }));
+
+  if (result.saySafely) {
+    const say = el('div');
+    say.append(el('h3', { text: 'If they call, say this and hang up:' }));
+    say.append(el('p', { className: 'say-this', text: `“${result.saySafely}”` }));
+    nodes.push(say);
+  }
+
+  if (result.whatToDoNow?.length)
+    nodes.push(listSection('What to do now', result.whatToDoNow, true));
+
+  if (result.redFlags?.length) {
+    const flags = el('div');
+    flags.append(el('h3', { text: 'Warning signs we found' }));
+    const list = el('ul', { className: 'flags' });
+    for (const { flag, quote } of result.redFlags) {
+      const li = el('li', { text: flag });
+      if (quote) li.append(el('span', { className: 'flag-quote', text: `“${quote}”` }));
+      list.append(li);
+    }
+    flags.append(list);
+    nodes.push(flags);
+  }
+
+  if (result.whatNotToDo?.length) nodes.push(listSection('Never do this', result.whatNotToDo));
+  if (result.notice) nodes.push(el('p', { className: 'notice', text: result.notice }));
+
+  const actions = el('div', { className: 'result-actions' });
+  const read = el('button', { className: 'btn btn-secondary', text: '🔊 Read aloud' });
+  read.type = 'button';
+  read.addEventListener('click', () => speak(resultToText(result)));
+  const share = el('button', { className: 'btn btn-secondary', text: '👪 Tell my family' });
+  share.type = 'button';
+  share.addEventListener('click', () => shareResult(result));
+  const again = el('button', { className: 'btn btn-link', text: 'Check something else' });
+  again.type = 'button';
+  again.addEventListener('click', resetForm);
+  if ('speechSynthesis' in window) actions.append(read);
+  actions.append(share, again);
+  nodes.push(actions);
+
+  els.resultBody.replaceChildren(...nodes);
+  els.result.hidden = false;
+  els.result.focus();
+  els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resultToText(result) {
+  const ui = VERDICT_UI[result.verdict] ?? VERDICT_UI.SUSPICIOUS;
+  return [ui.title + '.', result.explainSimply, ...(result.whatToDoNow ?? [])]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/* ---------- Voice: read aloud and dictation ---------- */
+
+function speak(text) {
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-IN';
+  utterance.rate = 0.9;
+  window.speechSynthesis.speak(utterance);
+}
+
+function initMic() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) return;
+  const recognition = new Recognition();
+  recognition.lang = 'en-IN';
+  recognition.interimResults = false;
+  recognition.continuous = true;
+  let listening = false;
+
+  const setListening = (on) => {
+    listening = on;
+    els.mic.setAttribute('aria-pressed', String(on));
+    els.mic.textContent = on ? '⏹ Stop listening' : '🎤 Speak instead';
+    els.micStatus.textContent = on ? 'Listening… speak now.' : '';
+  };
+
+  recognition.addEventListener('result', (event) => {
+    const spoken = Array.from(event.results)
+      .slice(event.resultIndex)
+      .map((r) => r[0].transcript)
+      .join(' ');
+    els.message.value = `${els.message.value} ${spoken}`.trim();
+    updateCount();
+  });
+  recognition.addEventListener('end', () => setListening(false));
+  recognition.addEventListener('error', () => {
+    setListening(false);
+    els.micStatus.textContent = 'Could not hear you. Please allow the microphone or type instead.';
+  });
+
+  els.mic.hidden = false;
+  els.mic.addEventListener('click', () => {
+    if (listening) recognition.stop();
+    else {
+      recognition.start();
+      setListening(true);
+    }
+  });
+}
+
+/* ---------- Sharing ---------- */
+
+async function shareResult(result) {
+  const ui = VERDICT_UI[result.verdict] ?? VERDICT_UI.SUSPICIOUS;
+  const text = `ScamShield check: ${ui.title}. ${result.explainSimply ?? ''} If money was sent, call 1930.`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'ScamShield', text, url: location.origin });
+      return;
+    } catch {
+      /* user cancelled: fall through to WhatsApp */
+    }
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+
+/* ---------- Screenshot handling ---------- */
+
+/**
+ * Shrinks large screenshots in the browser so uploads stay small and fast.
+ * @param {File} file
+ * @returns {Promise<string>} JPEG or original data URL.
+ */
+async function fileToDataUrl(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+async function onFileChosen() {
+  const file = els.file.files?.[0];
+  els.formError.textContent = '';
+  if (!file) return;
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    els.formError.textContent = 'Please choose a PNG, JPEG or WebP screenshot.';
+    els.file.value = '';
+    return;
+  }
+  try {
+    state.image = await fileToDataUrl(file);
+    els.previewImg.src = state.image;
+    els.preview.hidden = false;
+  } catch {
+    els.formError.textContent = 'Could not open that image. Please try another screenshot.';
+  }
+}
+
+function clearImage() {
+  state.image = null;
+  els.file.value = '';
+  els.preview.hidden = true;
+  els.previewImg.removeAttribute('src');
+}
+
+/* ---------- Forms ---------- */
+
+function updateCount() {
+  els.count.textContent = `${els.message.value.length} / 5000`;
+}
+
+function setBusy(button, busy, busyText) {
+  button.disabled = busy;
+  button.setAttribute('aria-busy', String(busy));
+  if (busy) {
+    button.dataset.label = button.textContent;
+    button.textContent = busyText;
+  } else if (button.dataset.label) {
+    button.textContent = button.dataset.label;
+  }
+}
+
+async function onCheck(event) {
+  event.preventDefault();
+  const text = els.message.value.trim();
+  els.formError.textContent = '';
+  if (!text && !state.image) {
+    els.formError.textContent = 'Please paste a message, speak, or add a screenshot first.';
+    els.message.focus();
+    return;
+  }
+  setBusy(els.checkBtn, true, 'Checking… please wait');
+  try {
+    const body = { text };
+    if (state.image) body.image = state.image;
+    renderResult(await postJson('/api/analyze', body));
+  } catch (error) {
+    els.formError.textContent = error.message;
+  } finally {
+    setBusy(els.checkBtn, false);
+  }
+}
+
+async function onPanicSubmit(event) {
+  event.preventDefault();
+  const answers = {};
+  for (const { id } of state.config?.questions ?? []) {
+    const chosen = els.panicForm.querySelector(`input[name="${id}"]:checked`);
+    if (chosen) answers[id] = chosen.value === 'yes';
+  }
+  const button = els.panicForm.querySelector('button[type="submit"]');
+  setBusy(button, true, 'Checking…');
+  try {
+    renderResult(await postJson('/api/quick-check', { answers }));
+  } catch (error) {
+    els.resultBody.replaceChildren(el('p', { className: 'error', text: error.message }));
+    els.result.hidden = false;
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+function resetForm() {
+  els.form.reset();
+  els.panicForm.reset();
+  clearImage();
+  updateCount();
+  els.result.hidden = true;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  els.message.focus();
+}
+
+function initEvents() {
+  els.form.addEventListener('submit', onCheck);
+  els.message.addEventListener('input', updateCount);
+  els.file.addEventListener('change', onFileChosen);
+  els.removeImage.addEventListener('click', clearImage);
+  els.panicForm.addEventListener('submit', onPanicSubmit);
+  els.panicOpen.addEventListener('click', () => {
+    const open = els.panicForm.hidden;
+    els.panicForm.hidden = !open;
+    els.panicOpen.setAttribute('aria-expanded', String(open));
+    if (open) els.panicForm.querySelector('input')?.focus();
+  });
+  for (const chip of document.querySelectorAll('[data-example]')) {
+    chip.addEventListener('click', () => {
+      els.message.value = EXAMPLES[chip.dataset.example] ?? '';
+      updateCount();
+      els.message.focus();
+    });
+  }
+}
+
+initDisplayToggles();
+initEvents();
+initMic();
+updateCount();
+loadConfig();

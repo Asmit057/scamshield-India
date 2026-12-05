@@ -65,10 +65,11 @@ export function createApp({
   app.use(express.static(PUBLIC_DIR, { maxAge: '1h', index: 'index.html' }));
 
   // Final error handler: known errors get their own status, everything else is a safe 500.
-  // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     if (err.type === 'entity.too.large') {
-      return res.status(413).json({ error: 'That is too large. Use a shorter message or smaller image.' });
+      return res
+        .status(413)
+        .json({ error: 'That is too large. Use a shorter message or smaller image.' });
     }
     if (err.type === 'entity.parse.failed') {
       return res.status(400).json({ error: 'Request body must be valid JSON.' });

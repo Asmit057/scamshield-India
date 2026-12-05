@@ -4,7 +4,8 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createAnalysisService } from '../src/services/analysis.js';
 
-const rulesOnlyApp = () => createApp({ analysisService: createAnalysisService({ aiAnalyzer: null }) });
+const rulesOnlyApp = () =>
+  createApp({ analysisService: createAnalysisService({ aiAnalyzer: null }) });
 
 describe('GET endpoints', () => {
   it('reports health and whether AI is enabled', async () => {
@@ -74,7 +75,9 @@ describe('POST /api/analyze', () => {
   });
 
   it('rejects unknown fields', async () => {
-    const res = await request(rulesOnlyApp()).post('/api/analyze').send({ text: 'hi', admin: true });
+    const res = await request(rulesOnlyApp())
+      .post('/api/analyze')
+      .send({ text: 'hi', admin: true });
     assert.equal(res.status, 400);
   });
 
@@ -88,7 +91,9 @@ describe('POST /api/analyze', () => {
   });
 
   it('rejects text over the limit with 413', async () => {
-    const res = await request(rulesOnlyApp()).post('/api/analyze').send({ text: 'a'.repeat(6000) });
+    const res = await request(rulesOnlyApp())
+      .post('/api/analyze')
+      .send({ text: 'a'.repeat(6000) });
     assert.equal(res.status, 413);
   });
 
@@ -106,7 +111,9 @@ describe('POST /api/analyze', () => {
         throw new Error('secret internal detail');
       },
     };
-    const res = await request(createApp({ analysisService })).post('/api/analyze').send({ text: 'hi' });
+    const res = await request(createApp({ analysisService }))
+      .post('/api/analyze')
+      .send({ text: 'hi' });
     assert.equal(res.status, 500);
     assert.doesNotMatch(JSON.stringify(res.body), /secret internal detail/);
   });
@@ -124,11 +131,19 @@ describe('POST /api/quick-check', () => {
   it('rejects non-boolean answers and unknown questions', async () => {
     const app = rulesOnlyApp();
     assert.equal(
-      (await request(app).post('/api/quick-check').send({ answers: { arrestThreat: 'yes' } })).status,
+      (
+        await request(app)
+          .post('/api/quick-check')
+          .send({ answers: { arrestThreat: 'yes' } })
+      ).status,
       400,
     );
     assert.equal(
-      (await request(app).post('/api/quick-check').send({ answers: { hacker: true } })).status,
+      (
+        await request(app)
+          .post('/api/quick-check')
+          .send({ answers: { hacker: true } })
+      ).status,
       400,
     );
     assert.equal((await request(app).post('/api/quick-check').send({})).status, 400);

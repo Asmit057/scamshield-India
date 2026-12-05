@@ -46,7 +46,10 @@ export function parseText(text) {
   // eslint-disable-next-line no-control-regex
   const clean = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
   if (clean.length > LIMITS.MAX_TEXT_CHARS) {
-    throw new ValidationError(`Text is too long. Keep it under ${LIMITS.MAX_TEXT_CHARS} characters.`, 413);
+    throw new ValidationError(
+      `Text is too long. Keep it under ${LIMITS.MAX_TEXT_CHARS} characters.`,
+      413,
+    );
   }
   return clean;
 }
@@ -96,7 +99,8 @@ export function validateQuickCheck(req, _res, next) {
   const { answers } = req.body;
   assertPlainObject(answers, [...QUESTION_IDS]);
   for (const [id, value] of Object.entries(answers)) {
-    if (typeof value !== 'boolean') throw new ValidationError(`Answer for ${id} must be true or false.`);
+    if (typeof value !== 'boolean')
+      throw new ValidationError(`Answer for ${id} must be true or false.`);
   }
   req.validated = { answers };
   next();

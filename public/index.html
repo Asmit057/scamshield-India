@@ -1,1 +1,172 @@
-<!doctype html><title>t</title>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ScamShield — Is this a scam? Ask before you act.</title>
+    <meta
+      name="description"
+      content="Free AI scam checker for India. Check a suspicious call, SMS or WhatsApp message, spot digital-arrest and KYC scams, and get clear steps before you lose money."
+    />
+    <meta name="theme-color" content="#0b3d91" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="wrap header-row">
+        <p class="brand">
+          <span class="brand-icon" aria-hidden="true">🛡️</span>
+          <span>ScamShield</span>
+        </p>
+        <div class="display-toggles" role="group" aria-label="Display settings">
+          <button type="button" class="toggle" id="toggle-large" aria-pressed="false">
+            A+ Larger text
+          </button>
+          <button type="button" class="toggle" id="toggle-contrast" aria-pressed="false">
+            ◐ High contrast
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="wrap" tabindex="-1">
+      <h1>Is this a scam? <span class="h1-sub">Ask before you act.</span></h1>
+      <p class="lead">
+        Got a scary call, SMS or WhatsApp message? Check it here first. It is free and we do not
+        save your messages.
+      </p>
+
+      <!-- On-call panic mode -->
+      <section class="card panic" aria-labelledby="panic-title">
+        <h2 id="panic-title">Someone is on the phone with me right now</h2>
+        <p>Answer 4 quick questions. You will get an answer in one second. No typing needed.</p>
+        <button
+          type="button"
+          class="btn btn-danger btn-huge"
+          id="panic-open"
+          aria-expanded="false"
+          aria-controls="panic-form"
+        >
+          📞 I'm on a call right now — help me
+        </button>
+
+        <form id="panic-form" class="panic-form" hidden>
+          <p class="callout" role="note">
+            <strong>First:</strong> you are allowed to hang up. Real police, banks and courier
+            companies will never punish you for ending a call.
+          </p>
+          <div id="panic-questions"></div>
+          <button type="submit" class="btn btn-primary btn-wide">Tell me if this is a scam</button>
+        </form>
+      </section>
+
+      <!-- Message checker -->
+      <section class="card" aria-labelledby="check-title">
+        <h2 id="check-title">Check a message or call</h2>
+        <form id="check-form" novalidate>
+          <label for="message" class="field-label">
+            Paste the message, or describe what the caller said
+          </label>
+          <p id="message-hint" class="hint">
+            Example: "Caller says he is from CBI and I am under digital arrest."
+          </p>
+          <textarea
+            id="message"
+            name="message"
+            rows="6"
+            maxlength="5000"
+            aria-describedby="message-hint message-count"
+            autocomplete="off"
+            spellcheck="true"
+          ></textarea>
+          <p id="message-count" class="counter" aria-live="off">0 / 5000</p>
+
+          <div class="input-tools">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              id="mic-btn"
+              aria-pressed="false"
+              hidden
+            >
+              🎤 Speak instead
+            </button>
+            <label class="btn btn-secondary file-btn" for="screenshot">📷 Add a screenshot</label>
+            <input
+              type="file"
+              id="screenshot"
+              accept="image/png,image/jpeg,image/webp"
+              class="visually-hidden"
+            />
+          </div>
+          <p id="mic-status" class="hint" aria-live="polite"></p>
+
+          <div id="preview" class="preview" hidden>
+            <img id="preview-img" alt="Screenshot you added" />
+            <button type="button" class="btn btn-link" id="remove-image">Remove screenshot</button>
+          </div>
+
+          <div class="examples">
+            <p class="hint" id="examples-label">Not sure what to type? Try an example:</p>
+            <div class="chip-row" role="group" aria-labelledby="examples-label">
+              <button type="button" class="chip" data-example="arrest">Digital arrest call</button>
+              <button type="button" class="chip" data-example="kyc">Bank KYC SMS</button>
+              <button type="button" class="chip" data-example="job">Part-time job offer</button>
+              <button type="button" class="chip" data-example="safe">Normal message</button>
+            </div>
+          </div>
+
+          <p id="form-error" class="error" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-wide" id="check-btn">
+            Check this message
+          </button>
+        </form>
+      </section>
+
+      <!-- Result -->
+      <section
+        id="result"
+        class="card result"
+        aria-live="polite"
+        aria-labelledby="result-title"
+        tabindex="-1"
+        hidden
+      >
+        <h2 id="result-title" class="visually-hidden">Result</h2>
+        <div id="result-body"></div>
+      </section>
+
+      <!-- Help -->
+      <section class="card help" aria-labelledby="help-title">
+        <h2 id="help-title">Already shared details or sent money?</h2>
+        <p><strong>Act now. The first hours matter most.</strong></p>
+        <ul class="help-list" id="helplines">
+          <li>
+            <a class="btn btn-danger btn-wide" href="tel:1930"
+              >Call 1930 — National Cyber Crime Helpline</a
+            >
+          </li>
+        </ul>
+      </section>
+
+      <!-- Facts -->
+      <section class="card" aria-labelledby="facts-title">
+        <h2 id="facts-title">Facts scammers hope you don't know</h2>
+        <ul class="facts" id="facts"></ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          ScamShield gives guidance, not legal advice. When in doubt, hang up and call the official
+          number yourself. Messages are checked by Google Gemini and are not stored.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

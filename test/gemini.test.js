@@ -112,9 +112,12 @@ describe('analysis service', () => {
 
   it('rejects screenshot-only input when no AI is configured', async () => {
     const service = createAnalysisService({ aiAnalyzer: null });
-    await assert.rejects(service.analyze({ text: '', image: { mimeType: 'image/png', data: 'a' } }), {
-      status: 503,
-    });
+    await assert.rejects(
+      service.analyze({ text: '', image: { mimeType: 'image/png', data: 'a' } }),
+      {
+        status: 503,
+      },
+    );
   });
 
   it('falls back to rules with a notice when the AI fails', async () => {
@@ -130,9 +133,12 @@ describe('analysis service', () => {
     const service = createAnalysisService({
       aiAnalyzer: { analyze: async () => Promise.reject(new Error('down')) },
     });
-    await assert.rejects(service.analyze({ text: '', image: { mimeType: 'image/png', data: 'a' } }), {
-      status: 503,
-    });
+    await assert.rejects(
+      service.analyze({ text: '', image: { mimeType: 'image/png', data: 'a' } }),
+      {
+        status: 503,
+      },
+    );
   });
 
   it('returns the AI result when it succeeds', async () => {

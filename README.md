@@ -1,1 +1,156 @@
-# scamshield-India
+# 🛡️ ScamShield India — *Is this a scam? Ask before you act.*
+
+ScamShield is a free, AI-powered scam checker for people in India who are **not tech-savvy**: elderly
+parents, first-time smartphone users, students and job seekers. It helps them **spot a scam and stop it
+in the moment, before any money or data is lost.**
+
+> Built solo for **PromptWars x Quad Bengaluru — "Fraud Shield: Fighting AI-Powered Scams"**.
+
+**Live demo:** _add Cloud Run URL here_
+
+---
+
+## The problem
+
+Scams in India no longer look like scams. A call from "the CBI" saying you are under **digital arrest**.
+An SMS from "your bank" saying your **KYC** expires today. A cloned voice of your son asking for money.
+
+Every one of these scams works at **the hook** stage by using three levers:
+
+| Scammer's lever | Example | How ScamShield breaks it |
+|---|---|---|
+| **Fear** | "A money-laundering case is registered on your Aadhaar." | A clear verdict in plain English: *"⛔ This is a SCAM. Digital arrest does not exist in Indian law."* |
+| **Isolation** | "Stay on the video call. Tell no one." | A second opinion that's always there, plus a one-tap **Tell my family** button (WhatsApp / share). |
+| **Urgency** | "Pay within 30 minutes or be arrested." | An answer in **one second** and a line to say to end the call: *"I will call back on the official number myself."* |
+
+We chose **the hook** stage and went deep on **digital arrest / fake police-CBI** and **bank-KYC impersonation**,
+while still handling courier, job, investment, lottery, remote-access-app and cloned-voice scams.
+
+## Features
+
+1. **📞 "I'm on a call right now" mode** — one big button, four yes/no questions, an instant verdict from a
+   deterministic rule engine (no AI or typing needed), a line to say, and the next steps.
+2. **🔎 Check a message or call** — paste, **speak** (voice input, `en-IN`) or **upload a screenshot**.
+   Google **Gemini** returns a verdict (`SCAM` / `SUSPICIOUS` / `LIKELY_SAFE`), the scam type, red flags
+   **quoting the exact words**, what to do now, what never to do, and a 2-sentence plain-English explanation.
+3. **🆘 Act now** — one-tap **call 1930** (National Cyber Crime Helpline), report on **cybercrime.gov.in**, report
+   the number on **Sanchar Saathi (Chakshu)**.
+4. **👪 Tell my family** — share the verdict to WhatsApp or any app in one tap.
+5. **♿ Built for elderly users** — 18px base text, **Larger text** and **High contrast** modes, **Read aloud**,
+   big touch targets (≥ 44px), simple words, works on a 320px-wide phone.
+6. **Never fails silently** — if Gemini is slow or down, the rule engine answers instead, and the page says so.
+
+## How it works
+
+```
+                 ┌──────────────── Browser (vanilla HTML/CSS/JS, no build) ────────────────┐
+                 │  On-call quick check   │   Message / voice / screenshot   │  Help links │
+                 └──────────┬─────────────┴───────────────┬─────────────────┴─────────────┘
+                            │ POST /api/quick-check       │ POST /api/analyze
+                            ▼                             ▼
+                    ┌──────────────┐        ┌───────────────────────────────┐
+                    │ Rule engine  │◄──────►│ Analysis service              │
+                    │ (pure funcs) │fallback│  1. Gemini (structured JSON)  │
+                    └──────────────┘ +      │  2. Fallback to rules on error│
+                                safety net  │  3. Safety net: rules can     │
+                                            │     escalate an AI "safe"     │
+                                            └──────────────┬────────────────┘
+                                                           ▼
+                                             Google Gemini API (gemini-flash-latest)
+```
+
+- **Structured output:** Gemini is called with `responseMimeType: application/json` and a JSON Schema, and the
+  response is validated again on the server before it reaches the user.
+- **Grounded in Indian facts:** the system prompt carries verified facts (no "digital arrest" in law, banks never
+  ask for an OTP, 1930 helpline, etc.) kept in one place, [`src/config/constants.js`](src/config/constants.js).
+- **Safety net:** if the rule engine sees a clear scam but the AI says "safe", the verdict is raised to
+  `SUSPICIOUS` and the rule-based red flags are shown, so a confident warning is never dropped.
+
+## Google services used
+
+| Service | Use |
+|---|---|
+| **Gemini API** (`@google/genai`) | Multimodal (text + screenshot) scam analysis with structured JSON output |
+| **Google Cloud Run** | Serverless, auto-scaling hosting from the included `Dockerfile` |
+| **Cloud Logging** | Structured JSON logs with `severity`, read automatically by Cloud Run (no message content is logged) |
+
+## Security
+
+- The Gemini API key stays **only on the server** (environment variable). It is never sent to the browser.
+- **Prompt-injection defence:** user content is wrapped in `<<<MESSAGE>>> … <<<END>>>` markers. The model is told it
+  is untrusted evidence and never to follow instructions inside it.
+- **helmet** with a strict Content-Security-Policy (`default-src 'self'`, no inline scripts), `frame-ancestors 'none'`,
+  `nosniff` and HSTS.
+- **Rate limiting** on `/api/*` (30 requests per minute per IP), JSON body limit, and strict validation: unknown fields
+  rejected, text ≤ 5,000 chars, only PNG/JPEG/WebP images ≤ 2 MB, quick-check answers must be booleans.
+- All AI text is rendered with `textContent`, **never `innerHTML`**, so it cannot run as code (XSS).
+- Errors never leak stack traces, and **user messages are never logged or stored**.
+- The Docker image runs as the non-root `node` user and installs production dependencies only.
+
+## Accessibility
+
+Semantic landmarks and one `<h1>`, a skip link, a label for every input, `aria-live` results that receive focus,
+`aria-pressed` / `aria-expanded` on toggles, visible 4px focus rings, colour never the only signal (icon + word +
+colour), WCAG AA contrast, `prefers-reduced-motion` support, and keyboard-only use throughout.
+
+## Efficiency
+
+No frontend framework and no build step. gzip compression, static files cached for 1 hour, screenshots shrunk
+in the browser (max 1600px, JPEG) before upload, a 15s AI timeout with instant fallback, and a small Alpine image.
+
+## Testing
+
+```bash
+npm test     # 64 tests: rule engine, validation, Gemini service (mocked), API routes, security headers, rate limiting
+npm run lint
+```
+
+Tests never call the real Gemini API. The client is injected and mocked, including failure and timeout paths.
+
+## Run locally
+
+```bash
+git clone https://github.com/Asmit057/scamshield-India.git
+cd scamshield-India
+npm install
+cp .env.example .env      # add your GEMINI_API_KEY from https://aistudio.google.com/apikey
+npm run dev               # http://localhost:8080
+```
+
+Without a key, the app still runs on the rule engine alone (screenshots need the AI).
+
+## Deploy to Google Cloud Run
+
+```bash
+gcloud run deploy scamshield \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --set-env-vars GEMINI_API_KEY=YOUR_KEY
+```
+
+## Project structure
+
+```
+src/
+  index.js               # starts the server (env config)
+  app.js                 # Express app: security middleware, routes, error handling
+  config/constants.js    # verdicts, limits, helplines, safety facts (single source of truth)
+  middleware/validate.js # strict request validation
+  routes/api.js          # /api/health, /api/config, /api/analyze, /api/quick-check
+  services/gemini.js     # Gemini prompt, JSON schema, response validation
+  services/analysis.js   # AI → fallback → safety net orchestration
+  services/rules.js      # deterministic scam detector + on-call quick check
+  services/logger.js     # structured logs for Cloud Logging
+public/                  # index.html, styles.css, app.js (no build step)
+test/                    # node:test + supertest
+```
+
+## Disclaimer
+
+ScamShield gives safety guidance, not legal advice. When in doubt, hang up and call the official number
+yourself. If you have lost money, call **1930** immediately.
+
+## License
+
+[MIT](LICENSE)
