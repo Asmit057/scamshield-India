@@ -1,0 +1,49 @@
+{
+  "name": "scamshield-india",
+  "version": "1.0.0",
+  "description": "AI-powered scam checker that helps people in India spot digital-arrest, KYC and impersonation scams and stop them before money is lost.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --env-file-if-exists=.env --watch src/index.js",
+    "test": "node --test",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Asmit057/scamshield-India.git"
+  },
+  "keywords": [
+    "scam",
+    "fraud",
+    "india",
+    "gemini",
+    "cloud-run",
+    "accessibility"
+  ],
+  "author": "Asmit057",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/Asmit057/scamshield-India/issues"
+  },
+  "homepage": "https://github.com/Asmit057/scamshield-India#readme",
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "compression": "^1.8.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "supertest": "^7.3.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}
