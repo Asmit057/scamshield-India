@@ -8,7 +8,7 @@
       name="description"
       content="Free AI scam checker for India. Check a suspicious call, SMS or WhatsApp message, spot digital-arrest and KYC scams, and get clear steps before you lose money."
     />
-    <meta name="theme-color" content="#0b3d91" />
+    <meta name="theme-color" content="#0a2a6b" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/styles.css" />
     <script type="module" src="/app.js"></script>
@@ -16,33 +16,49 @@
   <body>
     <a class="skip-link" href="#main">Skip to main content</a>
 
-    <header class="site-header">
-      <div class="wrap header-row">
-        <p class="brand">
-          <span class="brand-icon" aria-hidden="true">🛡️</span>
-          <span>ScamShield</span>
-        </p>
-        <div class="display-toggles" role="group" aria-label="Display settings">
-          <button type="button" class="toggle" id="toggle-large" aria-pressed="false">
-            A+ Larger text
-          </button>
-          <button type="button" class="toggle" id="toggle-contrast" aria-pressed="false">
-            ◐ High contrast
-          </button>
+    <div class="top">
+      <header class="site-header">
+        <div class="wrap header-row">
+          <p class="brand">
+            <span class="brand-icon" aria-hidden="true">🛡️</span>
+            <span>ScamShield</span>
+          </p>
+          <div class="display-toggles" role="group" aria-label="Display settings">
+            <button type="button" class="toggle" id="toggle-large" aria-pressed="false">
+              A+ Larger text
+            </button>
+            <button type="button" class="toggle" id="toggle-contrast" aria-pressed="false">
+              <span aria-hidden="true">◐</span> High contrast
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <main id="main" class="wrap" tabindex="-1">
-      <h1>Is this a scam? <span class="h1-sub">Ask before you act.</span></h1>
-      <p class="lead">
-        Got a scary call, SMS or WhatsApp message? Check it here first. It is free and we do not
-        save your messages.
-      </p>
+      <section class="hero" aria-labelledby="page-title">
+        <div class="wrap">
+          <p class="eyebrow">Free AI scam checker for India</p>
+          <h1 id="page-title">Is this a scam? <span class="h1-sub">Ask before you act.</span></h1>
+          <p class="lead">
+            Got a scary call, SMS or WhatsApp message? Check it here first, before you pay, share or
+            click anything.
+          </p>
+          <ul class="badges" aria-label="Why people trust ScamShield">
+            <li><span aria-hidden="true">🔒</span> Nothing is stored</li>
+            <li><span aria-hidden="true">🌐</span> All Indian languages</li>
+            <li><span aria-hidden="true">⚡</span> Answer in seconds</li>
+            <li><span aria-hidden="true">✨</span> Powered by Google Gemini</li>
+          </ul>
+        </div>
+      </section>
+    </div>
 
+    <main id="main" class="wrap content" tabindex="-1">
       <!-- On-call panic mode -->
       <section class="card panic" aria-labelledby="panic-title">
-        <h2 id="panic-title">Someone is on the phone with me right now</h2>
+        <h2 id="panic-title">
+          <span class="h-icon pulse" aria-hidden="true">📞</span>Someone is on the phone with me
+          right now
+        </h2>
         <p>Answer 4 quick questions. You will get an answer in one second. No typing needed.</p>
         <button
           type="button"
@@ -51,7 +67,7 @@
           aria-expanded="false"
           aria-controls="panic-form"
         >
-          📞 I'm on a call right now — help me
+          I'm on a call right now — help me
         </button>
 
         <form id="panic-form" class="panic-form" hidden>
@@ -70,7 +86,9 @@
 
       <!-- Message checker -->
       <section class="card" aria-labelledby="check-title">
-        <h2 id="check-title">Check a message or call</h2>
+        <h2 id="check-title">
+          <span class="h-icon" aria-hidden="true">🔎</span>Check a message or call
+        </h2>
         <form id="check-form" novalidate>
           <label for="message" class="field-label">
             Paste the message, or describe what the caller said
@@ -130,9 +148,11 @@
               aria-pressed="false"
               hidden
             >
-              🎤 Speak instead
+              <span aria-hidden="true">🎤</span> Speak instead
             </button>
-            <label class="btn btn-secondary file-btn" for="screenshot">📷 Add a screenshot</label>
+            <label class="btn btn-secondary file-btn" for="screenshot"
+              ><span aria-hidden="true">📷</span> Add a screenshot</label
+            >
             <input
               type="file"
               id="screenshot"
@@ -161,7 +181,7 @@
 
           <p id="form-error" class="error" role="alert"></p>
           <button type="submit" class="btn btn-primary btn-wide" id="check-btn">
-            Check this message
+            Check this message <span aria-hidden="true">→</span>
           </button>
         </form>
       </section>
@@ -181,7 +201,9 @@
 
       <!-- Help -->
       <section class="card help" aria-labelledby="help-title">
-        <h2 id="help-title">Already shared details or sent money?</h2>
+        <h2 id="help-title">
+          <span class="h-icon" aria-hidden="true">🆘</span>Already shared details or sent money?
+        </h2>
         <p><strong>Act now. The first hours matter most.</strong></p>
         <ul class="help-list" id="helplines">
           <li>
@@ -194,7 +216,9 @@
 
       <!-- Family safe word -->
       <section class="card" aria-labelledby="safeword-title">
-        <h2 id="safeword-title">🔑 Family safe word</h2>
+        <h2 id="safeword-title">
+          <span class="h-icon" aria-hidden="true">🔑</span>Family safe word
+        </h2>
         <p>
           Scammers can now copy a relative's voice with AI. Agree on a secret word with your family.
           If a "relative" calls asking for urgent money, ask for the word. A cloned voice will not
@@ -226,14 +250,23 @@
 
       <!-- Facts -->
       <section class="card" aria-labelledby="facts-title">
-        <h2 id="facts-title">Facts scammers hope you don't know</h2>
+        <h2 id="facts-title">
+          <span class="h-icon" aria-hidden="true">💡</span>Facts scammers hope you don't know
+        </h2>
         <ul class="facts" id="facts"></ul>
       </section>
     </main>
 
     <footer class="site-footer">
-      <div class="wrap">
+      <div class="wrap footer-inner">
+        <p class="footer-brand"><span aria-hidden="true">🛡️</span> ScamShield India</p>
         <p>
+          Lost money? Call <a href="tel:1930">1930</a> or report at
+          <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer"
+            >cybercrime.gov.in</a
+          >.
+        </p>
+        <p class="footer-note">
           ScamShield gives guidance, not legal advice. When in doubt, hang up and call the official
           number yourself. Messages are checked by Google Gemini and are not stored.
         </p>
