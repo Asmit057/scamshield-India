@@ -13,6 +13,8 @@ import {
 import { SPEECH_CODES } from '../config/languages.js';
 
 export const DEFAULT_MODEL = 'gemini-3.5-flash';
+/** Comma-separated backups, tried in order when the main model is rate-limited or busy. */
+export const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite,gemini-3.1-flash-lite';
 const MAX_ITEMS = 8;
 const MAX_ITEM_CHARS = 300;
 
@@ -192,27 +194,75 @@ export function buildParts({ text, image, sender, followUp = [] }) {
  * @param {{models: {generateContent: Function}}} [options.client] Injected client for tests.
  * @returns {{analyze: (input: object) => Promise<object>}}
  */
+/**
+ * Errors worth retrying on the fallback model: quota (429), model missing (404)
+ * and server overload (5xx). They fail fast, so a retry costs little time.
+ * Timeouts are not retried: the person has already waited long enough.
+ * @param {unknown} err
+ */
+export function isRetryableAiError(err) {
+  const status = /** @type {{status?: number}} */ (err)?.status;
+  return status === 429 || status === 404 || (typeof status === 'number' && status >= 500);
+}
+
+/**
+ * @param {object} options
+ * @param {string} [options.apiKey]
+ * @param {string} [options.model] Primary model.
+ * @param {string} [options.fallbackModel] Comma-separated backup models, used when the primary is rate-limited or down.
+ * @param {number} [options.timeoutMs]
+ * @param {number} [options.cooldownMs] How long to skip the primary after a quota error.
+ * @param {{models: {generateContent: Function}}} [options.client] Injected in tests.
+ * @param {() => number} [options.now] Clock, injected in tests.
+ */
 export function createGeminiAnalyzer({
   apiKey,
   model = DEFAULT_MODEL,
+  fallbackModel = DEFAULT_FALLBACK_MODEL,
   timeoutMs = LIMITS.AI_TIMEOUT_MS,
+  cooldownMs = 60_000,
   client,
+  now = Date.now,
 } = {}) {
   const ai = client ?? new GoogleGenAI({ apiKey });
+  let primaryBlockedUntil = 0;
+  const backups = String(fallbackModel ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name && name !== model);
+
+  const callModel = async (name, input) => {
+    const response = await ai.models.generateContent({
+      model: name,
+      contents: [{ role: 'user', parts: buildParts(input) }],
+      config: {
+        systemInstruction: SYSTEM_INSTRUCTION,
+        responseMimeType: 'application/json',
+        responseJsonSchema: RESULT_SCHEMA,
+        temperature: 0.2,
+        abortSignal: AbortSignal.timeout(timeoutMs),
+      },
+    });
+    return normalizeResult(JSON.parse(response.text ?? ''));
+  };
+
   return {
     async analyze(input) {
-      const response = await ai.models.generateContent({
-        model,
-        contents: [{ role: 'user', parts: buildParts(input) }],
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-          responseJsonSchema: RESULT_SCHEMA,
-          temperature: 0.2,
-          abortSignal: AbortSignal.timeout(timeoutMs),
-        },
-      });
-      return normalizeResult(JSON.parse(response.text ?? ''));
+      // While the primary is cooling down after a quota error, ask it last.
+      const models = now() < primaryBlockedUntil ? [...backups, model] : [model, ...backups];
+      let lastError;
+      for (const name of models) {
+        try {
+          return await callModel(name, input);
+        } catch (err) {
+          if (!isRetryableAiError(err)) throw err;
+          lastError = err;
+          if (name === model && /** @type {{status?: number}} */ (err).status === 429) {
+            primaryBlockedUntil = now() + cooldownMs;
+          }
+        }
+      }
+      throw lastError;
     },
   };
 }

@@ -130,7 +130,8 @@ a {
 
 .header-row {
   display: flex;
-  flex-wrap: nowrap;
+  /* Wraps only when very large text cannot fit on one line, so nothing goes off-screen. */
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
@@ -150,6 +151,7 @@ a {
 /* "Easy reading" menu */
 .display {
   position: relative;
+  margin-left: auto;
 }
 
 .display-btn {
@@ -630,6 +632,7 @@ textarea:focus,
 
 .select {
   width: auto;
+  max-width: 100%;
   min-height: 50px;
   padding: 0.5rem 0.75rem;
 }
@@ -698,6 +701,8 @@ textarea:focus,
   border-radius: 14px;
   margin: 0 0 0.85rem;
   padding: 0.9rem 1rem 1rem;
+  /* Fieldsets default to min-content width; let them shrink with the screen. */
+  min-width: 0;
 }
 
 .panic-form fieldset {
@@ -736,16 +741,18 @@ textarea:focus,
 .yes-no {
   clear: both;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 
 .yes-no label {
-  flex: 1;
+  flex: 1 1 5.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 52px;
+  padding: 0.25rem 0.75rem;
   border: 2px solid var(--field-border);
   border-radius: 12px;
   font-weight: 700;
@@ -1270,6 +1277,16 @@ html.high-contrast .switch[aria-checked='true'] .switch-knob {
 
   .card {
     padding: 1.15rem;
+  }
+
+  /* Nested panels lose some padding on phones so Yes / No keep room at large text sizes. */
+  .panic-form {
+    padding: 0.75rem;
+  }
+
+  .panic-form fieldset,
+  .follow-up fieldset {
+    padding: 0.75rem;
   }
 }
 

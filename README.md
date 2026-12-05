@@ -1,4 +1,4 @@
-# 🛡️ ScamShield India — *Is this a scam? Ask before you act.*
+# 🛡️ ScamShield India — _Is this a scam? Ask before you act._
 
 ScamShield is a free, AI-powered scam checker for people in India who are **not tech-savvy**: elderly
 parents, first-time smartphone users, students and job seekers. It helps them **spot a scam and stop it
@@ -17,11 +17,11 @@ An SMS from "your bank" saying your **KYC** expires today. A cloned voice of you
 
 Every one of these scams works at **the hook** stage by using three levers:
 
-| Scammer's lever | Example | How ScamShield breaks it |
-|---|---|---|
-| **Fear** | "A money-laundering case is registered on your Aadhaar." | A clear verdict in plain English: *"⛔ This is a SCAM. Digital arrest does not exist in Indian law."* |
-| **Isolation** | "Stay on the video call. Tell no one." | A second opinion that's always there, plus a one-tap **Tell my family** button (WhatsApp / share). |
-| **Urgency** | "Pay within 30 minutes or be arrested." | An answer in **one second** and a line to say to end the call: *"I will call back on the official number myself."* |
+| Scammer's lever | Example                                                  | How ScamShield breaks it                                                                                           |
+| --------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Fear**        | "A money-laundering case is registered on your Aadhaar." | A clear verdict in plain English: _"⛔ This is a SCAM. Digital arrest does not exist in Indian law."_              |
+| **Isolation**   | "Stay on the video call. Tell no one."                   | A second opinion that's always there, plus a one-tap **Tell my family** button (WhatsApp / share).                 |
+| **Urgency**     | "Pay within 30 minutes or be arrested."                  | An answer in **one second** and a line to say to end the call: _"I will call back on the official number myself."_ |
 
 We chose **the hook** stage and went deep on **digital arrest / fake police-CBI** and **bank-KYC impersonation**,
 while still handling courier, job, investment, lottery, remote-access-app and cloned-voice scams.
@@ -44,10 +44,9 @@ while still handling courier, job, investment, lottery, remote-access-app and cl
 5. **🔗 Link inspector.** Every link is checked against official domains (`onlinesbi.sbi`, `hdfcbank.com`, `*.gov.in` …).
    Lookalikes such as `sbi-kyc-update.in` are marked **⛔ Fake website**, and short links, risky endings (.xyz, .top),
    raw IPs and punycode are flagged. Official links aren't penalised, which reduces false alarms.
-6. **📊 Scam-stage meter.** Every result is placed on the scam cycle from the brief: **1. Contact → 2. Pressure →
-   3. Money or details asked**, with a plain warning such as *"This is the last step before you lose money."*
+6. **📊 Scam-stage meter.** Every result is placed on the scam cycle from the brief: **1. Contact → 2. Pressure → 3. Money or details asked**, with a plain warning such as _"This is the last step before you lose money."_
 7. **❓ Follow-up questions when unsure.** If the verdict is SUSPICIOUS, Gemini asks 1–2 targeted yes/no questions
-   (*"Did they ask you to install an app?"*). The answers are sent back for a final verdict, asked once only. The rule
+   (_"Did they ask you to install an app?"_). The answers are sent back for a final verdict, asked once only. The rule
    engine has its own questions for when the AI is unavailable. Fewer false alarms, fewer missed scams.
 8. **🔑 Family safe word against cloned voices.** Families agree on a secret word, stored **only in the browser**
    (never sent to the server). When a "relative in trouble" scam is detected, the app tells the user to ask for the
@@ -56,8 +55,10 @@ while still handling courier, job, investment, lottery, remote-access-app and cl
    the number on **Sanchar Saathi (Chakshu)**.
 10. **👪 Tell my family** — share the verdict to WhatsApp or any app in one tap.
 11. **♿ Built for elderly users** — 18px base text, **Larger text** and **High contrast** modes, **Read aloud**,
-   big touch targets (≥ 44px), simple words, works on a 320px-wide phone.
-12. **Never fails silently** — if Gemini is slow or down, the rule engine answers instead, and the page says so.
+    big touch targets (≥ 44px), simple words, works on a 320px-wide phone.
+12. **Never fails silently** — if the main Gemini model hits its quota or is overloaded, a backup Gemini model
+    (`gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`) answers. If all are down, the rule engine answers instead,
+    and the page says so.
 
 ## How it works
 
@@ -88,11 +89,11 @@ while still handling courier, job, investment, lottery, remote-access-app and cl
 
 ## Google services used
 
-| Service | Use |
-|---|---|
-| **Gemini API** (`@google/genai`) | Multimodal (text + screenshot) scam analysis with structured JSON output |
-| **Google Cloud Run** | Serverless, auto-scaling hosting from the included `Dockerfile` |
-| **Cloud Logging** | Structured JSON logs with `severity`, read automatically by Cloud Run (no message content is logged) |
+| Service                          | Use                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Gemini API** (`@google/genai`) | Multimodal (text + screenshot) scam analysis with structured JSON output                             |
+| **Google Cloud Run**             | Serverless, auto-scaling hosting from the included `Dockerfile`                                      |
+| **Cloud Logging**                | Structured JSON logs with `severity`, read automatically by Cloud Run (no message content is logged) |
 
 ## Security
 
@@ -121,7 +122,7 @@ in the browser (max 1600px, JPEG) before upload, a 15s AI timeout with instant f
 ## Testing
 
 ```bash
-npm test     # 121 tests: scam stages, follow-up flow, rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
+npm test     # 125 tests: scam stages, follow-up flow, rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
 npm run lint
 ```
 

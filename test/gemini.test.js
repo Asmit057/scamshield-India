@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildParts,
   createGeminiAnalyzer,
+  isRetryableAiError,
   normalizeResult,
   SYSTEM_INSTRUCTION,
 } from '../src/services/gemini.js';
@@ -91,6 +92,73 @@ describe('createGeminiAnalyzer', () => {
   it('throws on non-JSON output so the caller can fall back', async () => {
     const analyzer = createGeminiAnalyzer({ client: fakeClient('not json') });
     await assert.rejects(analyzer.analyze({ text: 'hello' }));
+  });
+
+  it('switches to the fallback model on a quota error and skips the primary for a while', async () => {
+    const calls = [];
+    let clock = 1000;
+    const client = {
+      models: {
+        async generateContent(request) {
+          calls.push(request.model);
+          if (request.model === 'main') throw Object.assign(new Error('quota'), { status: 429 });
+          return { text: JSON.stringify(VALID) };
+        },
+      },
+    };
+    const analyzer = createGeminiAnalyzer({
+      client,
+      model: 'main',
+      fallbackModel: 'lite',
+      cooldownMs: 60_000,
+      now: () => clock,
+    });
+    assert.equal((await analyzer.analyze({ text: 'a' })).verdict, 'SCAM');
+    assert.deepEqual(calls, ['main', 'lite']);
+    await analyzer.analyze({ text: 'b' });
+    assert.deepEqual(calls, ['main', 'lite', 'lite'], 'primary skipped during cooldown');
+    clock += 61_000;
+    await analyzer.analyze({ text: 'c' });
+    assert.equal(calls[3], 'main', 'primary tried again after cooldown');
+  });
+
+  it('walks a comma-separated list of backups when models are overloaded', async () => {
+    const calls = [];
+    const client = {
+      models: {
+        async generateContent(request) {
+          calls.push(request.model);
+          if (request.model !== 'third') throw Object.assign(new Error('busy'), { status: 503 });
+          return { text: JSON.stringify(VALID) };
+        },
+      },
+    };
+    const analyzer = createGeminiAnalyzer({ client, model: 'main', fallbackModel: 'lite, third' });
+    assert.equal((await analyzer.analyze({ text: 'a' })).verdict, 'SCAM');
+    assert.deepEqual(calls, ['main', 'lite', 'third']);
+  });
+
+  it('does not retry on errors that are not quota or server errors', async () => {
+    const calls = [];
+    const client = {
+      models: {
+        async generateContent(request) {
+          calls.push(request.model);
+          throw Object.assign(new Error('bad request'), { status: 400 });
+        },
+      },
+    };
+    const analyzer = createGeminiAnalyzer({ client, model: 'main', fallbackModel: 'lite' });
+    await assert.rejects(analyzer.analyze({ text: 'a' }));
+    assert.deepEqual(calls, ['main']);
+  });
+
+  it('marks only quota, missing-model and server errors as retryable', () => {
+    assert.equal(isRetryableAiError({ status: 429 }), true);
+    assert.equal(isRetryableAiError({ status: 503 }), true);
+    assert.equal(isRetryableAiError({ status: 404 }), true);
+    assert.equal(isRetryableAiError({ status: 400 }), false);
+    assert.equal(isRetryableAiError(new Error('timeout')), false);
   });
 
   it('includes the India-specific facts and injection rule in the prompt', () => {
