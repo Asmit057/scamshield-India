@@ -6,7 +6,7 @@ in the moment, before any money or data is lost.**
 
 > Built solo for **PromptWars x Quad Bengaluru — "Fraud Shield: Fighting AI-Powered Scams"**.
 
-**Live demo:** _add Vercel URL here_
+**Live demo:** https://scamshield-india-nine.vercel.app
 
 ---
 
