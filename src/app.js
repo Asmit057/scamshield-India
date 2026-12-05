@@ -62,7 +62,20 @@ export function createApp({
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
-  app.use(express.static(PUBLIC_DIR, { maxAge: '10m', index: 'index.html' }));
+  // HTML, JS and CSS are revalidated on every load (cheap 304s via ETag) so a new
+  // deploy never mixes a fresh page with stale scripts. Icons can be cached longer.
+  app.use(
+    express.static(PUBLIC_DIR, {
+      index: 'index.html',
+      etag: true,
+      setHeaders(res, filePath) {
+        res.set(
+          'Cache-Control',
+          /\.(html|js|css)$/.test(filePath) ? 'no-cache' : 'public, max-age=86400',
+        );
+      },
+    }),
+  );
 
   // Final error handler: known errors get their own status, everything else is a safe 500.
   app.use((err, _req, res, _next) => {

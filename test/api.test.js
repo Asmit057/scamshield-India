@@ -163,3 +163,17 @@ describe('rate limiting', () => {
     assert.match(res.body.error, /Too many checks/);
   });
 });
+
+describe('static file caching', () => {
+  it('makes browsers revalidate HTML, JS and CSS so deploys are never stale', async () => {
+    const app = rulesOnlyApp();
+    for (const path of ['/', '/app.js', '/styles.css']) {
+      const res = await request(app).get(path);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers['cache-control'], 'no-cache', path);
+      assert.ok(res.headers.etag, path);
+    }
+    const icon = await request(app).get('/favicon.svg');
+    assert.match(icon.headers['cache-control'], /max-age=86400/);
+  });
+});

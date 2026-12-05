@@ -115,13 +115,13 @@ colour), WCAG AA contrast, `prefers-reduced-motion` support, and keyboard-only u
 
 ## Efficiency
 
-No frontend framework and no build step. gzip compression, static files cached for 10 minutes, screenshots shrunk
+No frontend framework and no build step. gzip compression, HTML, JS and CSS revalidated with ETags (no stale assets after a deploy), icons cached for a day, screenshots shrunk
 in the browser (max 1600px, JPEG) before upload, a 15s AI timeout with instant fallback, and a small Alpine image.
 
 ## Testing
 
 ```bash
-npm test     # 120 tests: scam stages, follow-up flow, rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
+npm test     # 121 tests: scam stages, follow-up flow, rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
 npm run lint
 ```
 
