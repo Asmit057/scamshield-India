@@ -13,12 +13,26 @@ const VERDICT_UI = {
   LIKELY_SAFE: { icon: '✅', title: 'Looks safe', sub: 'No common scam signs found.' },
 };
 
+/** Demo messages. Some include a sender to show the sender check. */
 const EXAMPLES = {
   arrest:
     'A man on WhatsApp video call says he is a CBI officer. He says a parcel with drugs was sent using my Aadhaar and I am under digital arrest. He says I must stay on the video call, not tell my family, and transfer money to an RBI account to prove I am innocent.',
   kyc: 'Dear Customer, your SBI account KYC is pending and your account will be blocked today. Update immediately at http://sbi-kyc-update.in and share the OTP to verify.',
   job: 'Hello! Part-time job from home. Like YouTube videos and earn Rs 3000 per day. Pay a registration fee of Rs 499 to join our Telegram task group.',
+  hindi:
+    'मैं मुंबई पुलिस से बोल रहा हूँ। आपके आधार पर ड्रग्स वाला पार्सल पकड़ा गया है। आप डिजिटल अरेस्ट में हैं। किसी को मत बताना और तुरंत पैसे भेजो।',
+  tamil:
+    'நான் சிபிஐ அதிகாரி. உங்கள் பெயரில் வழக்கு உள்ளது, நீங்கள் கைது செய்யப்படுவீர்கள். யாரிடமும் சொல்லாதீர்கள். உடனடியாக பணம் அனுப்புங்கள்.',
   safe: 'Hi beta, are we still meeting for lunch on Sunday at 1 pm? Call me when you are free.',
+};
+
+const EXAMPLE_SENDERS = { kyc: '+91 98765 43210', arrest: '+92 300 1234567' };
+
+const LINK_UI = {
+  official: { icon: '✅', label: 'Official website' },
+  fake: { icon: '⛔', label: 'Fake website' },
+  risky: { icon: '⚠️', label: 'Risky link' },
+  unknown: { icon: '❔', label: 'Unknown website' },
 };
 
 const MAX_IMAGE_SIDE = 1600;
@@ -28,6 +42,8 @@ const $ = (id) => document.getElementById(id);
 const els = {
   form: $('check-form'),
   message: $('message'),
+  sender: $('sender'),
+  speechLang: $('speech-lang'),
   count: $('message-count'),
   checkBtn: $('check-btn'),
   formError: $('form-error'),
@@ -191,6 +207,13 @@ function renderResult(result) {
   }
   if (result.explainSimply)
     nodes.push(el('p', { className: 'explain', text: result.explainSimply }));
+  if (result.localSummary) nodes.push(renderLocalSummary(result));
+  if (result.senderCheck) {
+    nodes.push(
+      el('p', { className: 'sender-note', text: `About the sender: ${result.senderCheck.note}` }),
+    );
+  }
+  if (result.links?.length) nodes.push(renderLinks(result.links));
 
   if (result.saySafely) {
     const say = el('div');
@@ -238,6 +261,52 @@ function renderResult(result) {
   els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/**
+ * Shows the summary in the user's own language, marked with its lang attribute
+ * so screen readers and read-aloud pronounce it correctly.
+ * @param {object} result
+ * @returns {HTMLElement}
+ */
+function renderLocalSummary(result) {
+  const box = el('div', { className: 'local-summary' });
+  box.append(el('h3', { text: `In ${result.detectedLanguage}` }));
+  const text = el('p', { text: result.localSummary });
+  if (result.speechLang) text.lang = result.speechLang;
+  box.append(text);
+  if ('speechSynthesis' in window && result.speechLang) {
+    const button = el('button', {
+      className: 'btn btn-secondary',
+      text: `🔊 Read in ${result.detectedLanguage}`,
+    });
+    button.type = 'button';
+    button.addEventListener('click', () => speak(result.localSummary, result.speechLang));
+    box.append(button);
+  }
+  return box;
+}
+
+/**
+ * Lists each link with a verdict: official, fake, risky or unknown.
+ * @param {{host: string, status: string, reasons: string[]}[]} links
+ * @returns {HTMLElement}
+ */
+function renderLinks(links) {
+  const section = el('div');
+  section.append(el('h3', { text: 'Links in this message' }));
+  const list = el('ul', { className: 'link-list' });
+  for (const { host, status, reasons } of links) {
+    const ui = LINK_UI[status] ?? LINK_UI.unknown;
+    const li = el('li', { className: `link-${status}` });
+    const icon = el('span', { text: ui.icon });
+    icon.setAttribute('aria-hidden', 'true');
+    li.append(icon, el('strong', { text: ` ${ui.label}: ` }), el('code', { text: host }));
+    li.append(el('span', { className: 'flag-quote', text: reasons.join('. ') }));
+    list.append(li);
+  }
+  section.append(list);
+  return section;
+}
+
 function resultToText(result) {
   const ui = VERDICT_UI[result.verdict] ?? VERDICT_UI.SUSPICIOUS;
   return [ui.title + '.', result.explainSimply, ...(result.whatToDoNow ?? [])]
@@ -247,10 +316,10 @@ function resultToText(result) {
 
 /* ---------- Voice: read aloud and dictation ---------- */
 
-function speak(text) {
+function speak(text, lang = 'en-IN') {
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-IN';
+  utterance.lang = lang;
   utterance.rate = 0.9;
   window.speechSynthesis.speak(utterance);
 }
@@ -259,7 +328,10 @@ function initMic() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) return;
   const recognition = new Recognition();
-  recognition.lang = 'en-IN';
+  recognition.lang = els.speechLang.value;
+  els.speechLang.addEventListener('change', () => {
+    recognition.lang = els.speechLang.value;
+  });
   recognition.interimResults = false;
   recognition.continuous = true;
   let listening = false;
@@ -286,6 +358,7 @@ function initMic() {
   });
 
   els.mic.hidden = false;
+  els.speechLang.hidden = false;
   els.mic.addEventListener('click', () => {
     if (listening) recognition.stop();
     else {
@@ -383,6 +456,8 @@ async function onCheck(event) {
   setBusy(els.checkBtn, true, 'Checking… please wait');
   try {
     const body = { text };
+    const sender = els.sender.value.trim();
+    if (sender) body.sender = sender;
     if (state.image) body.image = state.image;
     renderResult(await postJson('/api/analyze', body));
   } catch (error) {
@@ -436,6 +511,7 @@ function initEvents() {
   for (const chip of document.querySelectorAll('[data-example]')) {
     chip.addEventListener('click', () => {
       els.message.value = EXAMPLES[chip.dataset.example] ?? '';
+      els.sender.value = EXAMPLE_SENDERS[chip.dataset.example] ?? '';
       updateCount();
       els.message.focus();
     });

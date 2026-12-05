@@ -56,8 +56,8 @@ export function createAnalysisService({ aiAnalyzer, logger = silentLogger }) {
      * @param {{text: string, image: {mimeType: string, data: string}|null}} input
      * @returns {Promise<object>} Analysis result.
      */
-    async analyze({ text, image }) {
-      const ruleResult = text ? analyzeWithRules(text) : null;
+    async analyze({ text, image, sender }) {
+      const ruleResult = text ? analyzeWithRules(text, { sender }) : null;
       if (!aiAnalyzer) {
         if (ruleResult) return ruleResult;
         throw new ServiceUnavailableError(
@@ -66,9 +66,15 @@ export function createAnalysisService({ aiAnalyzer, logger = silentLogger }) {
       }
       const started = Date.now();
       try {
-        const aiResult = await aiAnalyzer.analyze({ text, image });
+        const aiResult = await aiAnalyzer.analyze({ text, image, sender });
         logger.info('ai_analysis_ok', { ms: Date.now() - started, verdict: aiResult.verdict });
-        return ruleResult ? applySafetyNet(aiResult, ruleResult) : aiResult;
+        if (!ruleResult) return { ...aiResult, links: [], senderCheck: null };
+        // Link and sender checks are hard evidence: always show them alongside the AI's view.
+        return {
+          ...applySafetyNet(aiResult, ruleResult),
+          links: ruleResult.links,
+          senderCheck: ruleResult.senderCheck,
+        };
       } catch (error) {
         logger.warn('ai_analysis_failed', {
           ms: Date.now() - started,

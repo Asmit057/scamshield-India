@@ -3,12 +3,15 @@
  * the "I'm on a call right now" mode and is the fallback when the AI is unavailable.
  */
 import { VERDICT, SAFE_REPLY_SCRIPT } from '../config/constants.js';
+import { MULTILINGUAL_FLAGS, detectLanguage } from '../config/languages.js';
+import { inspectLinks, inspectSender } from './signals.js';
 
 /** Score at or above which a message is treated as a scam. */
 const SCAM_THRESHOLD = 6;
 /** Score at or above which a message is treated as suspicious. */
 const SUSPICIOUS_THRESHOLD = 3;
 const MAX_QUOTE_LENGTH = 80;
+const LINK_FLAG = 'Contains a link — do not open links from unknown senders';
 
 /**
  * Red-flag patterns. `type` links a flag to a scam category; flags without a
@@ -142,10 +145,13 @@ const RED_FLAGS = Object.freeze([
   },
   {
     weight: 1,
-    flag: 'Contains a link — do not open links from unknown senders',
+    flag: LINK_FLAG,
     pattern: /(https?:\/\/|www\.)\S+|\b(bit\.ly|tinyurl\.com)\/\S+/i,
   },
 ]);
+
+/** English and Indian-language patterns, checked together. */
+const ALL_FLAGS = Object.freeze([...RED_FLAGS, ...MULTILINGUAL_FLAGS]);
 
 /** Human labels and specific advice for each scam category. */
 const SCAM_TYPES = Object.freeze({
@@ -193,6 +199,14 @@ const SCAM_TYPES = Object.freeze({
     doNow: [
       'Do not invest. Guaranteed high returns are always a lie.',
       'Check if the company is registered on the SEBI website before any investment.',
+    ],
+  },
+  phishing: {
+    label: 'Fake website / phishing link',
+    doNow: [
+      'Do not open the link. If you opened it, do not type any details.',
+      'Open your bank or company app yourself instead of using links in messages.',
+      'If you entered card or bank details, call your bank to block them, then call 1930.',
     ],
   },
   utility: {
@@ -248,7 +262,7 @@ function toQuote(text) {
  */
 export function detectRedFlags(text) {
   if (typeof text !== 'string' || text.trim() === '') return [];
-  return RED_FLAGS.flatMap(({ pattern, flag, weight, type }) => {
+  return ALL_FLAGS.flatMap(({ pattern, flag, weight, type }) => {
     const match = text.match(pattern);
     return match ? [{ flag, quote: toQuote(match[0]), weight, type }] : [];
   });
@@ -339,15 +353,31 @@ function buildResult(verdict, score, typeKey, flags) {
 }
 
 /**
- * Analyses a message with the rule engine only.
+ * Analyses a message with the rule engine: wording in English and Indian
+ * languages, link inspection and sender checks.
  * @param {string} text Message, SMS or call description.
- * @returns {object} Analysis result.
+ * @param {{sender?: string}} [options] Phone number or SMS header that sent it.
+ * @returns {object} Analysis result with links, sender check and language.
  */
-export function analyzeWithRules(text) {
-  const flags = detectRedFlags(text);
+export function analyzeWithRules(text, { sender } = {}) {
+  const linkReport = inspectLinks(text);
+  const senderCheck = inspectSender(sender, text);
+  const flags = [
+    // A link to an official website is not a warning sign on its own.
+    ...detectRedFlags(text).filter(({ flag }) => !(linkReport.allOfficial && flag === LINK_FLAG)),
+    ...linkReport.flags,
+    ...(senderCheck?.flags ?? []),
+  ];
   const score = flags.reduce((sum, { weight }) => sum + weight, 0);
   const verdict = verdictForScore(score);
-  return buildResult(verdict, score, primaryType(flags), flags);
+  const { language, speechLang } = detectLanguage(text);
+  return {
+    ...buildResult(verdict, score, primaryType(flags), flags),
+    links: linkReport.links,
+    senderCheck: senderCheck ? { kind: senderCheck.kind, note: senderCheck.note } : null,
+    detectedLanguage: language,
+    speechLang,
+  };
 }
 
 /** Questions asked in "I'm on a call right now" mode. */

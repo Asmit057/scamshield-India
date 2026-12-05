@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseImage, parseText, ValidationError } from '../src/middleware/validate.js';
+import { parseImage, parseSender, parseText, ValidationError } from '../src/middleware/validate.js';
 import { LIMITS } from '../src/config/constants.js';
 
 describe('parseText', () => {
@@ -52,5 +52,19 @@ describe('parseImage', () => {
       () => parseImage(big),
       (err) => err instanceof ValidationError && err.status === 413,
     );
+  });
+});
+
+describe('parseSender', () => {
+  it('accepts phone numbers and SMS headers', () => {
+    assert.equal(parseSender(' +91 98765-43210 '), '+91 98765-43210');
+    assert.equal(parseSender('VM-SBIBNK-S'), 'VM-SBIBNK-S');
+    assert.equal(parseSender(undefined), '');
+  });
+
+  it('rejects markup, symbols, long values and non-strings', () => {
+    assert.throws(() => parseSender('<script>'), ValidationError);
+    assert.throws(() => parseSender('x'.repeat(41)), ValidationError);
+    assert.throws(() => parseSender(42), ValidationError);
   });
 });

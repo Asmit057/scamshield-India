@@ -4,6 +4,7 @@
  */
 import { GoogleGenAI } from '@google/genai';
 import { LIMITS, SAFE_REPLY_SCRIPT, SAFETY_FACTS, VERDICT } from '../config/constants.js';
+import { SPEECH_CODES } from '../config/languages.js';
 
 export const DEFAULT_MODEL = 'gemini-3.5-flash';
 const MAX_ITEMS = 8;
@@ -30,6 +31,16 @@ export const RESULT_SCHEMA = Object.freeze({
     whatToDoNow: { type: 'array', items: { type: 'string' } },
     whatNotToDo: { type: 'array', items: { type: 'string' } },
     explainSimply: { type: 'string' },
+    detectedLanguage: {
+      type: 'string',
+      description:
+        'Language of the message in English, e.g. "Hindi", "Tamil", "Hinglish", "English".',
+    },
+    localSummary: {
+      type: 'string',
+      description:
+        'explainSimply plus the single most important action, written in the detected language and its own script. Empty string if the message is in English.',
+    },
   },
   required: [
     'verdict',
@@ -39,6 +50,8 @@ export const RESULT_SCHEMA = Object.freeze({
     'whatToDoNow',
     'whatNotToDo',
     'explainSimply',
+    'detectedLanguage',
+    'localSummary',
   ],
 });
 
@@ -59,6 +72,9 @@ export const SYSTEM_INSTRUCTION = [
   '- Quote the exact words that show each red flag. Never invent quotes.',
   '- Write very simple English (grade 5), short sentences, no jargon. 2-4 action steps, most urgent first.',
   '- explainSimply is at most 2 sentences.',
+  '- Messages may be in any of the 22 scheduled languages of India, in native script, romanised (Hinglish, Tanglish, Benglish) or mixed with English. Understand them fully; scam patterns are the same in every language.',
+  '- Write every field in simple English, except localSummary, which must be in the language of the message so the user can read it in their own language.',
+  '- A "Sender" line, if present, is the phone number or SMS header the user received it from. In India real banks and government send SMS from registered headers like VM-SBIBNK-S and call from the 1600 series, never from personal 10-digit mobiles or foreign numbers.',
 ].join('\n');
 
 /**
@@ -84,6 +100,10 @@ export function normalizeResult(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('AI response is not an object');
   const verdict = Object.values(VERDICT).includes(raw.verdict) ? raw.verdict : null;
   if (!verdict) throw new Error('AI response has an invalid verdict');
+  const language =
+    typeof raw.detectedLanguage === 'string' && raw.detectedLanguage.trim()
+      ? raw.detectedLanguage.trim().slice(0, 40)
+      : 'English';
   const confidence = Math.min(100, Math.max(0, Math.round(Number(raw.confidence) || 0)));
   const redFlags = (Array.isArray(raw.redFlags) ? raw.redFlags : [])
     .filter((item) => item && typeof item.flag === 'string' && item.flag.trim() !== '')
@@ -102,6 +122,12 @@ export function normalizeResult(raw) {
     whatNotToDo: cleanList(raw.whatNotToDo),
     explainSimply:
       typeof raw.explainSimply === 'string' ? raw.explainSimply.trim().slice(0, 500) : '',
+    detectedLanguage: language,
+    speechLang: SPEECH_CODES[language] ?? null,
+    localSummary:
+      language !== 'English' && typeof raw.localSummary === 'string'
+        ? raw.localSummary.trim().slice(0, 600)
+        : '',
     saySafely: verdict === VERDICT.LIKELY_SAFE ? null : SAFE_REPLY_SCRIPT,
     source: 'ai',
   };
@@ -112,8 +138,9 @@ export function normalizeResult(raw) {
  * @param {{text?: string, image?: {mimeType: string, data: string}|null}} input
  * @returns {object[]}
  */
-export function buildParts({ text, image }) {
+export function buildParts({ text, image, sender }) {
   const parts = [];
+  if (sender) parts.push({ text: `Sender: ${sender}` });
   if (text) parts.push({ text: `Check this for scams.\n<<<MESSAGE>>>\n${text}\n<<<END>>>` });
   if (image) {
     if (!text) parts.push({ text: 'Check this screenshot for scams.' });

@@ -33,12 +33,23 @@ while still handling courier, job, investment, lottery, remote-access-app and cl
 2. **🔎 Check a message or call** — paste, **speak** (voice input, `en-IN`) or **upload a screenshot**.
    Google **Gemini** returns a verdict (`SCAM` / `SUSPICIOUS` / `LIKELY_SAFE`), the scam type, red flags
    **quoting the exact words**, what to do now, what never to do, and a 2-sentence plain-English explanation.
-3. **🆘 Act now** — one-tap **call 1930** (National Cyber Crime Helpline), report on **cybercrime.gov.in**, report
+3. **🌐 Every Indian language.** Messages can be in any of the **22 scheduled languages**: native script (हिन्दी,
+   தமிழ், বাংলা, తెలుగు, ಕನ್ನಡ, മലയാളം, ગુજરાતી, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, اردو …), romanised (Hinglish) or mixed. Gemini
+   understands the message and also returns a **summary in the user's own language** with **read-aloud in that
+   language**. The rule engine has native-script scam phrases (arrest, "tell no one", OTP, money) for offline and
+   fallback detection. Voice input works in 13 Indian languages. The app's own screens stay in English, as the brief asks.
+4. **📱 Sender check (TRAI / DLT rules).** An optional "Who sent it?" field. Real bank and government SMS come from
+   registered headers like `VM-SBIBNK-S`, and official calls use the **1600** series. A "bank" message from a
+   personal 10-digit mobile or a foreign number (+92, +855 …) is flagged as hard evidence.
+5. **🔗 Link inspector.** Every link is checked against official domains (`onlinesbi.sbi`, `hdfcbank.com`, `*.gov.in` …).
+   Lookalikes such as `sbi-kyc-update.in` are marked **⛔ Fake website**, and short links, risky endings (.xyz, .top),
+   raw IPs and punycode are flagged. Official links aren't penalised, which reduces false alarms.
+6. **🆘 Act now** — one-tap **call 1930** (National Cyber Crime Helpline), report on **cybercrime.gov.in**, report
    the number on **Sanchar Saathi (Chakshu)**.
-4. **👪 Tell my family** — share the verdict to WhatsApp or any app in one tap.
-5. **♿ Built for elderly users** — 18px base text, **Larger text** and **High contrast** modes, **Read aloud**,
+7. **👪 Tell my family** — share the verdict to WhatsApp or any app in one tap.
+8. **♿ Built for elderly users** — 18px base text, **Larger text** and **High contrast** modes, **Read aloud**,
    big touch targets (≥ 44px), simple words, works on a 320px-wide phone.
-6. **Never fails silently** — if Gemini is slow or down, the rule engine answers instead, and the page says so.
+9. **Never fails silently** — if Gemini is slow or down, the rule engine answers instead, and the page says so.
 
 ## How it works
 
@@ -63,6 +74,7 @@ while still handling courier, job, investment, lottery, remote-access-app and cl
   response is validated again on the server before it reaches the user.
 - **Grounded in Indian facts:** the system prompt carries verified facts (no "digital arrest" in law, banks never
   ask for an OTP, 1930 helpline, etc.) kept in one place, [`src/config/constants.js`](src/config/constants.js).
+- **Hard evidence beats wording:** sender and link checks are deterministic. They're shown next to the AI's verdict and feed the safety net.
 - **Safety net:** if the rule engine sees a clear scam but the AI says "safe", the verdict is raised to
   `SUSPICIOUS` and the rule-based red flags are shown, so a confident warning is never dropped.
 
@@ -101,7 +113,7 @@ in the browser (max 1600px, JPEG) before upload, a 15s AI timeout with instant f
 ## Testing
 
 ```bash
-npm test     # 65 tests: rule engine, validation, Gemini service (mocked), API routes, security headers, rate limiting
+npm test     # 107 tests: rule engine, 10 Indian languages, sender + link checks, validation, Gemini (mocked), API, security, rate limiting
 npm run lint
 ```
 

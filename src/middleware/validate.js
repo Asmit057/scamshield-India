@@ -7,6 +7,8 @@ import { QUICK_QUESTIONS } from '../services/rules.js';
 
 const DATA_URL_PATTERN = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/;
 const QUESTION_IDS = new Set(QUICK_QUESTIONS.map(({ id }) => id));
+const MAX_SENDER_CHARS = 40;
+const SENDER_PATTERN = /^[\w\s+\-().]*$/;
 
 /** An error that carries the HTTP status the client should receive. */
 export class ValidationError extends Error {
@@ -55,6 +57,21 @@ export function parseText(text) {
 }
 
 /**
+ * Validates the optional sender (phone number or SMS header such as VM-SBIBNK-S).
+ * @param {unknown} sender
+ * @returns {string} Trimmed sender, or an empty string when absent.
+ */
+export function parseSender(sender) {
+  if (sender === undefined || sender === null) return '';
+  if (typeof sender !== 'string') throw new ValidationError('Sender must be a string.');
+  const clean = sender.trim();
+  if (clean.length > MAX_SENDER_CHARS || !SENDER_PATTERN.test(clean)) {
+    throw new ValidationError('Sender should be a phone number or SMS name like VM-SBIBNK-S.');
+  }
+  return clean;
+}
+
+/**
  * Validates a base64 image data URL.
  * @param {unknown} image
  * @returns {{mimeType: string, data: string}|null}
@@ -80,13 +97,14 @@ export function parseImage(image) {
  * @type {import('express').RequestHandler}
  */
 export function validateAnalyze(req, _res, next) {
-  assertPlainObject(req.body, ['text', 'image']);
+  assertPlainObject(req.body, ['text', 'image', 'sender']);
   const text = parseText(req.body.text);
+  const sender = parseSender(req.body.sender);
   const image = parseImage(req.body.image);
   if (!text && !image) {
     throw new ValidationError('Paste a message or add a screenshot to check.');
   }
-  req.validated = { text, image };
+  req.validated = { text, image, sender };
   next();
 }
 

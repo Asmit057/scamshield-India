@@ -165,3 +165,27 @@ describe('applySafetyNet', () => {
     assert.equal(applySafetyNet(ai, rules), ai);
   });
 });
+
+describe('multilingual AI results', () => {
+  it('keeps the local-language summary and adds a speech code', () => {
+    const result = normalizeResult({
+      ...VALID,
+      detectedLanguage: 'Tamil',
+      localSummary: 'இது ஒரு மோசடி.',
+    });
+    assert.equal(result.detectedLanguage, 'Tamil');
+    assert.equal(result.speechLang, 'ta-IN');
+    assert.equal(result.localSummary, 'இது ஒரு மோசடி.');
+  });
+
+  it('drops the local summary for English messages and defaults the language', () => {
+    const result = normalizeResult({ ...VALID, localSummary: 'same text' });
+    assert.equal(result.detectedLanguage, 'English');
+    assert.equal(result.localSummary, '');
+  });
+
+  it('passes the sender to the model as its own part', () => {
+    const parts = buildParts({ text: 'hi', sender: 'VM-SBIBNK-S' });
+    assert.deepEqual(parts[0], { text: 'Sender: VM-SBIBNK-S' });
+  });
+});

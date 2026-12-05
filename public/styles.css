@@ -311,7 +311,9 @@ html.high-contrast .site-header {
   text-align: right;
 }
 
-textarea {
+textarea,
+.text-input,
+.select {
   width: 100%;
   font: inherit;
   padding: 0.75rem;
@@ -492,4 +494,61 @@ textarea:focus {
     scroll-behavior: auto !important;
     transition: none !important;
   }
+}
+
+.text-input {
+  min-height: 48px;
+  margin-bottom: 0.75rem;
+}
+
+.select {
+  width: auto;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.local-summary {
+  border: 2px dashed var(--primary);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  font-size: 1.1rem;
+}
+
+.local-summary h3 {
+  margin-top: 0;
+}
+
+.sender-note {
+  font-weight: 600;
+}
+
+.link-list {
+  list-style: none;
+  padding: 0;
+}
+
+.link-list li {
+  border-left: 6px solid var(--border);
+  padding: 0.4rem 0.75rem;
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.link-list .link-fake {
+  border-color: var(--danger);
+}
+
+.link-list .link-risky {
+  border-color: var(--warn);
+}
+
+.link-list .link-official {
+  border-color: var(--safe);
 }
